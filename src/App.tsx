@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Challenge, Scenario, Tab } from './types';
 import { flags } from './data/mock';
+import { useBackLayer } from './lib/backStack';
 import { load, save } from './lib/store';
 import { TabBar } from './components/TabBar';
 import { ChallengeSheet } from './components/ChallengeSheet';
@@ -17,8 +18,17 @@ const scenario: Scenario = (['flag', 'question', 'quiet'] as const).find((s) => 
 const thin = q.get('data') === 'thin';
 const initialFlag = q.get('flag') && flags[Number(q.get('flag'))] ? Number(q.get('flag')) : null;
 
+const TABS: Tab[] = ['today', 'self', 'habits', 'log', 'budget'];
+const dayParam = scenario === q.get('day');
+/** Last tab used, unless the URL asks for a flag or a Today scenario. */
+const initialTab = (): Tab => {
+  if (initialFlag != null || dayParam) return 'today';
+  const saved = load<unknown>('astrocyte.tab', 'today');
+  return TABS.find((t) => t === saved) ?? 'today';
+};
+
 export default function App() {
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [flagId, setFlagId] = useState<number | null>(initialFlag);
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [challenges, setChallenges] = useState<Record<number, Challenge>>(() => load('astrocyte.challenges', {}));
@@ -26,7 +36,9 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId]);
 
   const flag = flagId != null ? flags[flagId] : null;
-  const goTab = (t: Tab) => { setFlagId(null); setTab(t); };
+  const goTab = (t: Tab) => { setFlagId(null); setTab(t); save('astrocyte.tab', t); };
+  useBackLayer(flagId != null, () => setFlagId(null));
+  useBackLayer(sheetFor != null, () => setSheetFor(null));
 
   let screen: ReactNode;
   if (flag) {

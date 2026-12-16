@@ -79,7 +79,7 @@ export function Log() {
       <div className="pt-[26px]">
         <div className="label flex justify-between text-ink-3"><span>About</span><span>Optional · skips on save</span></div>
         <input value={about} onChange={(e) => setAbout(e.target.value)} placeholder="three words, no more" maxLength={40}
-          className="mt-1.5 h-11 w-full border-b border-line-2 bg-transparent px-3.5 text-sm text-ink-1 placeholder:text-ink-4 focus:border-violet focus:outline-none" />
+          className="mt-1.5 h-11 w-full border-b border-line-2 bg-transparent px-3.5 text-sm text-ink-1 placeholder:text-ink-3 focus:border-violet focus:outline-none" />
       </div>
 
       <div className="pt-7">

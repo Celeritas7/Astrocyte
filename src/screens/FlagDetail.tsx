@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { load, save } from '../lib/store';
 import type { Challenge, Evidence, Flag } from '../types';
-import { OutcomeStrip, Screen, SegMeter } from '../components/ui';
+import { OutcomeStrip, SampleTag, Screen, SegMeter } from '../components/ui';
 import { DendriteField } from '../components/Neural';
 
 function RouteTrace({ e, live }: { e: Extract<Evidence, { kind: 'route' }>; live: boolean }) {
@@ -65,13 +65,14 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
   return (
     <Screen className="pb-8">
       <div className="label flex items-center justify-between">
-        <button type="button" onClick={onBack} className="-m-3 p-3 text-ink-2">‹ Back</button>
+        <button type="button" onClick={onBack} className="-m-3 min-h-11 p-3 text-ink-2">‹ Back</button>
         <span className={settled || contested ? 'text-amber' : 'text-ink-3'}>{contested ? `#${flag.id} · Contested` : flag.statusLabel}</span>
       </div>
 
       <div className="label mt-6 flex items-center gap-2 text-violet-ink">
         {settled ? <span className="size-[7px] rounded-full border border-amber" /> : <span className="soma-pulse size-[7px] rounded-full bg-violet" />}
         {flag.dim} {flag.dimName}
+        <SampleTag />
       </div>
       <h1 className={`mt-2.5 text-2xl font-medium leading-[1.25] tracking-[-.01em] text-pretty ${settled ? 'text-ink-2' : ''}`}>{flag.claim}</h1>
 

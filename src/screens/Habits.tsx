@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { HabitExamples } from './HabitExamples';
+import { useBackLayer } from '../lib/backStack';
 import './habits.css';
 import { ScreenOffDashboard } from '../components/ScreenOffDashboard';
 import { HabitCalendar } from '../components/HabitCalendar';
@@ -51,14 +52,47 @@ export function Habits() {
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<'plan' | 'check' | 'print'>('plan');
   const [printLayout, setPrintLayout] = useState<'cards' | 'table' | 'calendar'>('cards');
+  const [cleared, setCleared] = useState<{ id: string; date: string; entry: Entry } | null>(null);
+  const [jump, setJump] = useState(0);
+  const checkIn = useRef<HTMLElement>(null);
+  const checkInHeading = useRef<HTMLHeadingElement>(null);
   const habit = data.habits.find(h => h.id === selected) ?? data.habits[0];
   const plan: Plan = habit.plan ?? {start:'',duration:21,weekdaysOnly:habit.office};
   const entry = habit.entries[date] ?? { status: '', early: '', note: '' };
   useEffect(() => { if (loaded.blocked) { setError('Saved habits could not be read. Existing storage has been preserved. Export your original data before continuing.'); return; } try { localStorage.setItem(KEY, JSON.stringify(data)); setError(''); } catch { setError('Changes could not be saved on this device. Keep this page open and export a backup.'); } }, [data, loaded.blocked]);
   useEffect(() => { if (!preview) return; const old = document.title; document.title = 'Routine sheet'; const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setPreview(false); }; window.addEventListener('keydown', key); return () => { document.title = old; window.removeEventListener('keydown', key); }; }, [preview]);
+  useBackLayer(preview, () => setPreview(false));
+  useEffect(() => { if (!cleared) return; const t = setTimeout(() => setCleared(null), 7000); return () => clearTimeout(t); }, [cleared]);
+  useEffect(() => {
+    if (!jump) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    checkInHeading.current?.focus({ preventScroll: true });
+    checkIn.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+  }, [jump]);
+  const openCheckIn = (d: string) => { setDate(d); setView('check'); setJump(n => n + 1); };
   const update = (patch: Partial<Habit>) => setData(d => ({ ...d, habits: d.habits.map(h => h.id === habit.id ? { ...h, ...patch } : h) }));
   const record = (patch: Partial<Entry>) => update({ entries: { ...habit.entries, [date]: { ...entry, ...patch } } });
   const add = (kind: Habit['kind']) => { const h: Habit = { id: crypto.randomUUID(), name: kind === 'making' ? 'New habit to build' : 'New habit to break', alias: 'Routine', kind, office: false, issue: '', trigger: '', action: '', suggestion: '', entries: {} }; setData(d => ({ ...d, habits: [...d.habits, h] })); setSelected(h.id); setEditing(true); };
+  const saved = Object.values(habit.entries).filter(e => e.status || e.early || e.note).length;
+  const deleteHabit = () => {
+    if (!window.confirm(`Delete "${habit.name}" and its ${saved} saved check-ins? This can't be undone. Export a backup first if you might need it.`)) return;
+    const at = data.habits.findIndex(h => h.id === habit.id);
+    const rest = data.habits.filter(h => h.id !== habit.id);
+    // parseHabits needs at least one habit, so the last one is replaced by a blank starter.
+    const habits = rest.length ? rest : [{ ...initial.habits[0], id: crypto.randomUUID(), entries: {} }];
+    setData(d => ({ ...d, habits }));
+    setSelected((habits[at] ?? habits[habits.length - 1]).id);
+    setEditing(false);
+  };
+  const clearCheckIn = () => {
+    const old = habit.entries[date];
+    if (!old) return;
+    const entries = { ...habit.entries }; delete entries[date];
+    update({ entries }); setCleared({ id: habit.id, date, entry: old });
+  };
+  // Hidden once that date has been filled in again, so Undo can't overwrite a newer entry.
+  const canUndo = cleared?.id === habit.id && !habit.entries[cleared.date];
+  const undoClear = () => { if (cleared && canUndo) update({ entries: { ...habit.entries, [cleared.date]: cleared.entry } }); setCleared(null); };
   const backup = () => { const url = URL.createObjectURL(new Blob([loaded.blocked ? (localStorage.getItem(KEY) ?? '') : JSON.stringify(data, null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'habit-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); };
   const importHabits = async (file?: File) => {
     if (!file || loaded.blocked) return;
@@ -88,20 +122,21 @@ export function Habits() {
       onCalendar={()=>document.getElementById('habit-program-calendar')?.scrollIntoView({behavior:'smooth',block:'start'})} onPrint={()=>setView('print')}/>}
     {view === 'plan' && <section id="habit-program-calendar" className="habit-program"><div className="habit-plan-controls"><label className="habit-field">Plan start<input type="date" value={plan.start} onChange={e=>update({plan:{...plan,start:e.target.value}})}/></label><label className="habit-field">Plan length<select value={plan.duration} onChange={e=>update({plan:{...plan,duration:Number(e.target.value)}})}>{[7,14,21,28].map(n=><option key={n} value={n}>{n} days</option>)}</select></label><label className="habit-check"><input type="checkbox" checked={plan.weekdaysOnly} onChange={e=>update({plan:{...plan,weekdaysOnly:e.target.checked}})}/>Weekdays only</label></div>
     {!plan.start && <div className="habit-start"><span><b>Ready to begin?</b> Start today, or choose another date above.</span><button onClick={()=>update({plan:{...plan,start:today()}})}>Start today</button></div>}
-    <HabitPlan plan={plan} title={habit.name} action={habit.action} kind={habit.kind} entries={habit.entries} today={today()} onSelect={d=>{setDate(d);setView('check');}}/>
+    <HabitPlan plan={plan} title={habit.name} action={habit.action} kind={habit.kind} entries={habit.entries} today={today()} onSelect={openCheckIn}/>
     </section>}
     <details className="habit-card" open={editing || undefined}><summary>Habit details &amp; editor</summary><div className="habit-eyebrow">{habit.kind === 'making' ? 'Making ↑' : 'Breaking ↓'}</div><h2>{habit.name}</h2>
       <p><strong>Issue</strong><br/>{habit.issue || 'Add the obstacle you want to address.'}</p>
       <p><strong>Trigger</strong><br/>{habit.trigger || 'Choose when to act.'}</p><p><strong>{habit.kind === 'breaking' ? 'Replacement action' : 'Action'}</strong><br/>{habit.action || 'Choose a small, specific action.'}</p>
       {habit.suggestion && <p className="habit-tip"><strong>{habit.office ? '30-minute wind-down' : 'Suggestion'}</strong><br/>{habit.suggestion}</p>}
       <button onClick={() => setEditing(!editing)} aria-expanded={editing}>{editing ? 'Close editor' : 'Edit habit / printable name'}</button>
-      {editing && <div className="habit-editor"><label className="habit-check"><input type="checkbox" checked={habit.office} onChange={e=>update({office:e.target.checked})}/>Use screen-off dashboard and check-in controls</label>{(['name','alias','issue','trigger','action','suggestion'] as const).map(k => <label className="habit-field" key={k}>{({name:'Habit name',alias:'Printable alias',issue:'Issue',trigger:'Trigger',action:'Action / replacement',suggestion:'Suggestion'})[k]}<textarea maxLength={700} rows={k === 'name' || k === 'alias' ? 1 : 3} value={habit[k]} onChange={e => update({ [k]: e.target.value })}/></label>)}</div>}
+      {editing && <div className="habit-editor"><label className="habit-check"><input type="checkbox" checked={habit.office} onChange={e=>update({office:e.target.checked})}/>Use screen-off dashboard and check-in controls</label>{(['name','alias','issue','trigger','action','suggestion'] as const).map(k => <label className="habit-field" key={k}>{({name:'Habit name',alias:'Printable alias',issue:'Issue',trigger:'Trigger',action:'Action / replacement',suggestion:'Suggestion'})[k]}<textarea maxLength={700} rows={k === 'name' || k === 'alias' ? 1 : 3} value={habit[k]} onChange={e => update({ [k]: e.target.value })}/></label>)}<button className="habit-delete" disabled={loaded.blocked} onClick={deleteHabit}>Delete this habit</button></div>}
     </details>
-    <section hidden={view !== 'check'} className="habit-card"><h2>Daily check-in</h2><label className="habit-field">Date<input type="date" value={date} max={today()} onChange={e => { if(e.target.value) setDate(e.target.value); }}/></label>
+    <section ref={checkIn} hidden={view !== 'check'} className="habit-card habit-checkin"><h2 ref={checkInHeading} tabIndex={-1}>Daily check-in</h2><label className="habit-field">Date<input type="date" value={date} max={today()} onChange={e => { if(e.target.value) setDate(e.target.value); }}/></label>
       <div className="habit-statuses">{statuses(habit).map(s => <button key={s} aria-pressed={entry.status === s} className={entry.status === s ? 'selected' : ''} onClick={() => record({ status: s })}>{s}</button>)}</div>
       {habit.office && <label className="habit-field">30-minute suggestion<select value={entry.early} onChange={e => record({ early: e.target.value })}><option value="">Not recorded</option><option>Stopped 30 minutes early</option><option>Screen still needed for work</option><option>Not applicable</option></select></label>}
       <label className="habit-field">{habit.kind === 'breaking' ? 'Urge, trigger or replacement notes' : 'Notes (optional)'}<textarea value={entry.note} maxLength={700} onChange={e => record({ note: e.target.value })}/></label>
-      <button onClick={() => { const entries = {...habit.entries}; delete entries[date]; update({ entries }); }}>Clear this check-in</button>
+      <button onClick={clearCheckIn}>Clear this check-in</button>
+      <div role="status">{canUndo && <p className="habit-undo"><span>Check-in cleared ·</span><button onClick={undoClear}>Undo</button></p>}</div>
       <p className="habit-muted" role="status">{error ? 'Not saved' : entry.status ? 'Check-in saved on this device.' : 'No outcome recorded for this date.'}</p>
     </section>
     <section hidden={view !== 'print'} className="habit-card"><h2>Paper sheet</h2><p className="habit-muted">Print a blank tracker or include saved check-ins. Private names are off by default.</p>
@@ -117,7 +152,7 @@ export function Habits() {
       <label className="habit-check"><input type="checkbox" disabled={twoUp} checked={filled} onChange={e => setFilled(e.target.checked)}/>Include recorded check-ins</label>
       <button className="habit-primary" onClick={() => setPreview(true)}>Preview printable sheet</button>
     </section>
-    <details className="habit-card"><summary>Saved history · {Object.values(habit.entries).filter(e => e.status).length} outcomes</summary>{Object.entries(habit.entries).sort(([a],[b]) => b.localeCompare(a)).map(([d,e]) => <button className="habit-history" key={d} onClick={() => setDate(d)}>{d} · {e.status || 'Notes only'}</button>)}</details>
+    <details className="habit-card"><summary>Saved history · {Object.values(habit.entries).filter(e => e.status).length} outcomes</summary>{Object.entries(habit.entries).sort(([a],[b]) => b.localeCompare(a)).map(([d,e]) => <button className="habit-history" key={d} onClick={() => openCheckIn(d)}>{d} · {e.status || 'Notes only'}</button>)}</details>
     <p className="habit-muted">Habits are stored in this browser only. No cloud sync or timed notifications yet.</p><button onClick={backup}>Export backup (includes private details)</button>
     <details className="habit-card"><summary>Original demo habits</summary><p>Sample data; separate from your habits above.</p><HabitExamples/></details>
     {preview && createPortal(<div className={`habit-print-overlay orientation-${twoUp ? 'portrait' : orientation}${twoUp ? ' two-up' : ''}${minimalPrint ? ' minimal-checklist' : ''}`} role="dialog" aria-modal="true" aria-label="Print preview"><style>{`@media print { @page { size: A4 ${twoUp ? 'portrait' : orientation}; margin: ${twoUp ? '8mm' : '12mm'}; } }`}</style><div className="habit-print-toolbar"><label><input type="checkbox" checked={twoUp} onChange={e=>enableTwoUp(e.target.checked)}/>2 sheets on one A4</label>{twoUp && <p>{printLayout === 'cards' ? 'Two copies of the same program, numbered from day 01.' : 'Selected month on top, next month below.'} Print on A4 portrait at 100% with 1 page per sheet; headers and footers off.</p>}<label><input type="checkbox" checked={minimalPrint} onChange={e=>setMinimalPrint(e.target.checked)}/>Minimal checklist</label><label>Preview orientation <select value={orientation} onChange={e=>setOrientation(e.target.value as 'portrait' | 'landscape')}><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label><button autoFocus onClick={() => setPreview(false)}>Close preview</button><button onClick={() => window.print()}>Print / Save as PDF</button><p>Turn off browser headers and footers in the print dialog to omit the site URL. Review any sensitive wording in the sheet below.</p></div>

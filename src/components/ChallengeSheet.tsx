@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Challenge, Flag } from '../types';
 
 const GROUNDS = ['Plan predates it', 'Data gap', 'Different cause', 'Reading is wrong'];
@@ -8,6 +8,16 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Flag; onClos
   const [text, setText] = useState('');
   const [sent, setSent] = useState<string | null>(null);
 
+  const panel = useRef<HTMLDivElement>(null);
+  const draft = sent == null && (ground != null || text.trim() !== '');
+
+  useEffect(() => { panel.current?.focus(); }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [onClose]);
+
   const submit = () => {
     const at = new Date().toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
     onSubmit({ ground, text: text.trim(), at });
@@ -15,10 +25,10 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Flag; onClos
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-label="Challenge this flag" onClick={onClose}
+    <div role="dialog" aria-modal="true" aria-label="Challenge this flag" onClick={draft ? undefined : onClose}
       className="fixed inset-0 z-50 flex flex-col justify-end bg-bg/80">
-      <div onClick={(e) => e.stopPropagation()}
-        className="mx-auto w-full max-w-[480px] border-t border-line-2 bg-panel px-5 pt-[18px] pb-[max(env(safe-area-inset-bottom),28px)]">
+      <div ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()}
+        className="mx-auto w-full max-w-[480px] border-t border-line-2 bg-panel px-5 pt-[18px] outline-none pb-[max(env(safe-area-inset-bottom),28px)]">
         <div className="label flex justify-between gap-3">
           <span className="text-amber">Challenge · {flag.dim} #{flag.id}</span>
           <span className="text-ink-3">Kept on record either way</span>
@@ -37,7 +47,7 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Flag; onClos
               ))}
             </div>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="In your words — optional"
-              className="mt-3 w-full resize-none border-b border-line-2 bg-transparent px-3.5 py-3 text-sm text-ink-1 placeholder:text-ink-4 focus:border-violet focus:outline-none" />
+              className="mt-3 w-full resize-none border-b border-line-2 bg-transparent px-3.5 py-3 text-sm text-ink-1 placeholder:text-ink-3 focus:border-violet focus:outline-none" />
             <div className="mt-4 flex gap-2.5">
               <button type="button" disabled={!ground && !text.trim()} onClick={submit}
                 className="h-12 flex-1 bg-amber text-sm font-semibold text-bg disabled:opacity-40">Submit challenge</button>

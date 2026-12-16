@@ -47,7 +47,7 @@ export function Today({ scenario, challenges, onOpenFlag, onChallenge }: {
 
   return (
     <Screen>
-      <ScreenHeader title={d.date} />
+      <ScreenHeader title={d.date} sample />
       <RecordStrip r={d.record} />
 
       {scenario !== 'quiet' && (

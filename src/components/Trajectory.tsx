@@ -43,7 +43,7 @@ export function DotsChart({ t, className = '' }: { t: Trajectory; className?: st
 
 export function EmptyChart({ text, className = '' }: { text?: string; className?: string }) {
   return (
-    <div className={`flex items-center justify-center border-t border-b border-dashed border-t-line-2 border-b-line font-mono text-[11px] text-ink-4 ${className}`}>
+    <div className={`flex items-center justify-center border-t border-b border-dashed border-t-line-2 border-b-line font-mono text-[11px] text-ink-3 ${className}`}>
       {text}
     </div>
   );

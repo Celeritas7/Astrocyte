@@ -2,7 +2,7 @@ import { useState, type PointerEvent } from 'react';
 import { thinTrajectories, trajectories } from '../data/mock';
 import type { Trajectory } from '../types';
 import { valueAt } from '../lib/chart';
-import { Screen } from '../components/ui';
+import { SampleTag, Screen } from '../components/ui';
 import { Connectome, DendriteField } from '../components/Neural';
 import { DotsChart, EmptyChart, TrajectoryChart } from '../components/Trajectory';
 
@@ -33,9 +33,10 @@ function Row({ t, scrub, onScrub }: { t: Trajectory; scrub: number | null; onScr
         </div>
       </div>
 
-      <div className={`mt-2 md:mt-0 ${t.estimable ? 'cursor-crosshair touch-none' : ''}`}
+      <div className={`mt-2 md:mt-0 ${t.estimable ? 'cursor-crosshair touch-pan-y' : ''}`}
         onPointerMove={t.estimable ? move : undefined} onPointerDown={t.estimable ? move : undefined}
-        onPointerLeave={t.estimable ? () => onScrub(null) : undefined}>
+        onPointerLeave={t.estimable ? () => onScrub(null) : undefined}
+        onPointerCancel={t.estimable ? () => onScrub(null) : undefined}>
         {t.estimable ? <TrajectoryChart t={t} scrub={scrub} className={chartCls} />
           : t.dots ? <DotsChart t={t} className={chartCls} />
           : <EmptyChart text={t.empty} className={chartCls} />}
@@ -66,7 +67,10 @@ export function SelfModel({ thin }: { thin: boolean }) {
   return (
     <Screen wide>
       <div className="flex items-baseline justify-between gap-4">
-        <h1 className="whitespace-nowrap text-[22px] font-medium leading-none md:text-2xl">Self-model</h1>
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+          <h1 className="whitespace-nowrap text-[22px] font-medium leading-none md:text-2xl">Self-model</h1>
+          <SampleTag />
+        </div>
         <span className="label whitespace-nowrap text-ink-3">{label}</span>
       </div>
 
