@@ -29,8 +29,8 @@ export function HabitExamples() {
 
   return (
     <Screen>
-      <ScreenHeader title="Habits" right={<span className="label text-ink-3">2 active</span>} />
-      <p className="mt-2.5 text-xs leading-[1.5] text-ink-3 text-pretty">The trigger is daily. The activity isn't. A rest day is a check-in, not a gap.</p>
+      <ScreenHeader title="Habits" right={<span className="label text-[#6E6E7E]">2 active</span>} />
+      <p className="mt-2.5 text-xs leading-[1.5] text-[#6E6E7E] text-pretty">The trigger is daily. The activity isn't. A rest day is a check-in, not a gap.</p>
 
       <section className="mt-[18px] border border-line-2 bg-panel px-4 py-3.5">
         <div className="label flex justify-between">

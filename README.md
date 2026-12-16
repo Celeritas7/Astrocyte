@@ -46,7 +46,7 @@ src/
 ## Tokens (src/index.css `@theme`)
 
 - Surface: `bg #0A0A0F`, `panel #111118`, `line #1C1C25`, `line-2 #2A2A36`, `dendrite #2E2E3C`
-- Ink: `ink-1 #ECECF1`, `ink-2 #A0A0AE`, `ink-3 #6E6E7E`, `ink-4 #3A3A47`
+- Ink: `ink-1 #ECECF1`, `ink-2 #A0A0AE`, `ink-3 #84849A`, `ink-4 #3A3A47`
 - Violet is the instrument: `violet #9B4FD1`, `violet-ink #B98BE6`
 - Amber is you (challenges, lapses, the instrument being wrong): `amber #E0A458`
 - Type: IBM Plex Sans for prose, IBM Plex Mono for every number and label (`.label` = 11px, uppercase, .08em tracking)

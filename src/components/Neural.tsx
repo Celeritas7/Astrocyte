@@ -91,7 +91,7 @@ export function Connectome({ values, firing, mode = 'live' }: { values: (number 
       </svg>
       <div className="mt-1.5 flex justify-between font-mono text-[10px] leading-none">
         {values.map((v, i) => (
-          <span key={i} className={v == null ? 'text-ink-4' : 'text-ink-2'}>F{i + 1} {v == null ? '—' : v.toFixed(2).replace(/^0/, '')}</span>
+          <span key={i} className={v == null ? 'text-ink-3' : 'text-ink-2'}>F{i + 1} {v == null ? '—' : v.toFixed(2).replace(/^0/, '')}</span>
         ))}
       </div>
     </div>

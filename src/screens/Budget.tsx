@@ -6,10 +6,15 @@ import { DendriteField } from '../components/Neural';
 
 const W = 350;
 const H = 96;
+// Spends added since the app was opened; only these can be undone. Survives tab switches.
+let addedThisSession = 0;
 
 export function Budget() {
   const [extra, setExtra] = useState<{ at: string }[]>(() => load('astrocyte.budget', []));
   useEffect(() => save('astrocyte.budget', extra), [extra]);
+
+  const [undoable, setUndoable] = useState(addedThisSession);
+  const last = undoable > 0 ? extra[extra.length - 1] : undefined;
 
   const spentDays = [...B.spentDays, ...extra.map(() => B.today)].slice(0, B.total);
   const spent = spentDays.length;
@@ -38,11 +43,17 @@ export function Budget() {
   const spend = () => {
     if (left <= 0) return;
     setExtra((x) => [...x, { at: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) }]);
+    setUndoable(++addedThisSession);
+  };
+  const undo = () => {
+    if (!last) return;
+    setExtra((x) => x.slice(0, -1));
+    setUndoable(--addedThisSession);
   };
 
   return (
     <Screen>
-      <ScreenHeader title="Explore budget" right={<span className="label whitespace-nowrap text-ink-3">Oct · day {B.today} of {B.days}</span>} />
+      <ScreenHeader title="Explore budget" sample right={<span className="label whitespace-nowrap text-ink-3">Oct · day {B.today} of {B.days}</span>} />
 
       <div className="pt-[26px]">
         <div className="flex items-baseline gap-3.5">
@@ -64,6 +75,14 @@ export function Budget() {
           className="mt-3.5 flex h-11 w-full items-center justify-between border border-line-2 px-3.5 text-[13px] font-medium text-ink-1 disabled:opacity-40">
           <span>Spent one — took the unfamiliar option</span><span className="font-mono text-xs text-violet-ink">−1</span>
         </button>
+        <div role="status">
+          {last && (
+            <p className="mt-1 flex items-center justify-between font-mono text-[11px] text-ink-3">
+              <span>last spend · logged {last.at}</span>
+              <button type="button" onClick={undo} aria-label="Undo last spend" className="-mr-3 min-h-11 px-3.5 text-ink-2 underline underline-offset-2">Undo</button>
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="pt-[22px]">

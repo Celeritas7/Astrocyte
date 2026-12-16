@@ -28,10 +28,18 @@ export function Wordmark() {
   );
 }
 
-export function ScreenHeader({ title, right }: { title: string; right?: ReactNode }) {
+/** Marks screens whose numbers come from data/mock.ts. */
+export function SampleTag() {
+  return <span className="label inline-block whitespace-nowrap border border-amber/60 px-1.5 py-1 text-[10px] text-ink-2">Sample data</span>;
+}
+
+export function ScreenHeader({ title, right, sample = false }: { title: string; right?: ReactNode; sample?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <h1 className="whitespace-nowrap text-[22px] font-medium leading-none">{title}</h1>
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
+        <h1 className="whitespace-nowrap text-[22px] font-medium leading-none">{title}</h1>
+        {sample && <SampleTag />}
+      </div>
       {right ?? <Wordmark />}
     </div>
   );
