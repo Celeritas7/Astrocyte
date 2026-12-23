@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { addEvent, dayKey, editEvent, eventText, eventTime, isCurrent, isUnnamed, newEvent, removeEvent, runLine, runs, stats, today, type Habit, type HabitStore, type Mark, type Stats } from '../lib/habits';
+import { syncLabel, useSyncState } from '../lib/useSync';
 import './quick-log.css';
 
 const WORDS: Record<Mark, string> = { done: 'done', part: 'partial', neutral: 'rest or not applicable', lapse: 'gave in', missed: 'missed', logged: 'logged', none: 'nothing logged' };
@@ -81,10 +82,11 @@ function Row({ h, store, history }: { h: Habit; store: HabitStore; history: bool
 /** One tap logs "now". `history` also lists runs that have ended. */
 export function QuickLog({ store, history = false }: { store: HabitStore; history?: boolean }) {
   const habits = store.data.habits.filter(h => !isUnnamed(h));
+  const sync = useSyncState();
   const unnamed = store.data.habits.length - habits.length;
   return (
     <div className="quick-log">
-      <div className="label ql-head"><span>One tap · now</span><span>This device</span></div>
+      <div className="label ql-head"><span>One tap · now</span><span>{syncLabel(sync)}</span></div>
       {store.error && <p role="alert" className="ql-line">{store.error}</p>}
       {habits.length ? <ul>{habits.map(h => <Row key={h.id} h={h} store={store} history={history} />)}</ul>
         : <p className="ql-line">Name a habit in Habits to log it here with one tap.</p>}

@@ -29,7 +29,7 @@ export function SignIn({ s }: { s: StaysState }) {
             </>
           )}
 
-          <p className="mt-6 text-[13px] leading-[1.5] text-ink-3 text-pretty">Habits and logs already saved on this device are still here after you sign in.</p>
+          <p className="mt-6 text-[13px] leading-[1.5] text-ink-3 text-pretty">Habits and logs already saved on this device are still here after you sign in, and sync with your account.</p>
           <DendriteField live={false} className="-mx-5 min-h-6" />
         </Screen>
       </main>

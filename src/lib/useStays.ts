@@ -18,6 +18,8 @@ const dropCache = () => { try { localStorage.removeItem(CACHE); } catch { /* sto
 export type Account = 'checking' | 'out' | 'in';
 export interface StaysState {
   account: Account;
+  /** null until Supabase has confirmed the session, so also when starting offline with an expired one. */
+  userId: string | null;
   /** Newest first, from the last good read. */
   stays: Stay[];
   /** When that read happened. */
@@ -38,6 +40,7 @@ export function useStays(): StaysState {
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState('');
+  const [userId, setUserId] = useState<string | null>(null);
   const user = useRef<string | null>(null);
   const stop = useRef<(() => void) | null>(null);
   const mounted = useRef(true);
@@ -69,12 +72,12 @@ export function useStays(): StaysState {
         const id = session.user.id;
         setAccount('in'); setMessage('');
         if (user.current === id) return; // token refresh
-        user.current = id;
+        user.current = id; setUserId(id);
         setCache((c) => { if (c && c.user !== id) { dropCache(); return null; } return c ?? readCache(); });
         // Supabase holds its auth lock during this callback; query after it returns.
         setTimeout(() => void read(), 0);
       } else if (event === 'SIGNED_OUT') {
-        user.current = null; dropCache(); setCache(null); setFailed(false); setAccount('out');
+        user.current = null; setUserId(null); dropCache(); setCache(null); setFailed(false); setAccount('out');
       }
     });
     stop.current = () => data.subscription.unsubscribe();
@@ -126,15 +129,15 @@ export function useStays(): StaysState {
     await Promise.race([ended, new Promise((done) => setTimeout(done, 3000))]);
     // Offline, Supabase keeps the stored session after an error, so remove it here too.
     try { localStorage.removeItem(AUTH_KEY); } catch { /* storage blocked */ }
-    user.current = null; dropCache(); setCache(null); setFailed(false); setMessage(''); setAccount('out');
+    user.current = null; setUserId(null); dropCache(); setCache(null); setFailed(false); setMessage(''); setAccount('out');
   };
   const refresh = async () => {
     if (user.current) return read();
     // Offline start: ask for the session again. A restored one arrives through onAuthStateChange.
     setLoading(true);
-    try { const { data } = await (await connect()).auth.getSession(); if (data.session && !user.current) { user.current = data.session.user.id; await read(); } }
+    try { const { data } = await (await connect()).auth.getSession(); if (data.session && !user.current) { user.current = data.session.user.id; setUserId(user.current); await read(); } }
     catch { /* still offline */ } finally { setLoading(false); }
   };
 
-  return { account, stays: cache?.stays ?? [], at: cache?.at ?? null, loading, failed, message, google, magicLink, signOut, refresh };
+  return { account, userId, stays: cache?.stays ?? [], at: cache?.at ?? null, loading, failed, message, google, magicLink, signOut, refresh };
 }
