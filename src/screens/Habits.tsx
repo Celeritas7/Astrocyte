@@ -24,6 +24,7 @@ export function Habits() {
   const [twoUp, setTwoUp] = useState(false);
   const [minimalPrint, setMinimalPrint] = useState(true);
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>('landscape');
+  const [draft, setDraft] = useState<{ kind: Habit['kind']; name: string } | null>(null);
   const [editing, setEditing] = useState(false);
   const [view, setView] = useState<'plan' | 'check' | 'print'>('plan');
   const [printLayout, setPrintLayout] = useState<'cards' | 'table' | 'calendar'>('cards');
@@ -46,7 +47,8 @@ export function Habits() {
   const openCheckIn = (d: string) => { setDate(d); setView('check'); setJump(n => n + 1); };
   const update = (patch: Partial<Habit>) => setData(d => ({ ...d, habits: d.habits.map(h => h.id === habit.id ? { ...h, ...patch } : h) }));
   const record = (patch: Partial<Entry>) => update({ entries: { ...habit.entries, [date]: { ...entry, ...patch } } });
-  const add = (kind: Habit['kind']) => { const h: Habit = { id: crypto.randomUUID(), name: kind === 'making' ? 'New habit to build' : 'New habit to break', alias: 'Routine', kind, office: false, issue: '', trigger: '', action: '', suggestion: '', entries: {} }; setData(d => ({ ...d, habits: [...d.habits, h] })); setSelected(h.id); setEditing(true); };
+  // Nothing is saved until the new habit has a name.
+  const add = () => { const name = draft?.name.trim(); if (!draft || !name) return; const h: Habit = { id: crypto.randomUUID(), name, alias: 'Routine', kind: draft.kind, office: false, issue: '', trigger: '', action: '', suggestion: '', entries: {} }; setData(d => ({ ...d, habits: [...d.habits, h] })); setSelected(h.id); setDraft(null); setEditing(true); };
   const saved = Object.values(habit.entries).filter(e => e.status || e.early || e.note || e.events?.length).length;
   const deleteHabit = () => {
     if (!window.confirm(`Delete "${habit.name}" and its ${saved} saved check-ins? This can't be undone. Export a backup first if you might need it.`)) return;
@@ -87,10 +89,11 @@ export function Habits() {
     <p className="habit-muted">Build a routine you can check on your phone or keep on paper.</p>
     {error && <p role="alert" className="habit-error">{error}</p>}
     <label className="habit-field">Your habit<select value={habit.id} onChange={e => setSelected(e.target.value)}>{data.habits.map(h => <option value={h.id} key={h.id}>{h.name}</option>)}</select></label>
-    <QuickLog store={store} habits={data.habits} history/>
+    <QuickLog store={store} history/>
     <details className="habit-import"><summary>Import a prepared habit</summary><label className="habit-field">Import habit setup / backup<input type="file" accept=".json,application/json" disabled={store.blocked} onChange={e => { void importHabits(e.target.files?.[0]); e.target.value = ''; }}/></label></details>
     {importMessage && <p role="status">{importMessage}</p>}
-    <div className="habit-row"><button onClick={() => add('making')}>+ Make a habit</button><button onClick={() => add('breaking')}>+ Break a habit</button></div>
+    <div className="habit-row">{([['making','+ Make a habit'],['breaking','+ Break a habit']] as const).map(([kind,label]) => <button key={kind} aria-expanded={draft?.kind === kind} onClick={() => setDraft(draft?.kind === kind ? null : { kind, name: draft?.name ?? '' })}>{label}</button>)}</div>
+    {draft && <form className="habit-card" onSubmit={e => { e.preventDefault(); add(); }}><label className="habit-field">{draft.kind === 'making' ? 'Name the habit to build' : 'Name the habit to break'}<input autoFocus maxLength={700} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })}/></label><div className="habit-row"><button type="submit" disabled={store.blocked || !draft.name.trim()}>Save habit</button><button type="button" onClick={() => setDraft(null)}>Cancel</button></div></form>}
     <div className="habit-view-switch" role="group" aria-label="Habit views">{([['plan','Program'],['check','Check-in'],['print','Print sheet']] as const).map(([key,label])=><button key={key} aria-pressed={view===key} onClick={()=>setView(key)}>{label}</button>)}</div>
     {view === 'plan' && habit.office && habit.kind === 'making' && <ScreenOffDashboard title={habit.name} date={today()} entry={habit.entries[today()] ?? {status:'',early:'',note:''}} completed={Object.values(habit.entries).filter(e=>e.status==='Screen off confirmed').length} disabled={store.blocked}
       onRecord={patch=>{const d=today();update({entries:{...habit.entries,[d]:{...(habit.entries[d] ?? {status:'',early:'',note:''}),...patch}}});}}

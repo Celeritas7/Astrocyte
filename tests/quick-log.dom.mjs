@@ -35,19 +35,22 @@ const month = M.runs({ ...sweets, entries: { '2026-11-28': e('Lapse'), '2026-11-
 assert.equal(M.runLine(sweets, month), 'Sweets logged 5 days in a row · 28 Nov–2 Dec');
 assert.deepEqual(M.parseHabits(JSON.parse(JSON.stringify({ habits: [seven] }))).habits[0].entries, seven.entries, 'backup round trip keeps events');
 assert.throws(() => M.parseHabits({ habits: [{ ...sweets, entries: { [day(1)]: e('', [{ id: 'x', at: 'nope', kind: 'craving' }]) } }] }));
+for (const name of ['New habit to build', 'New habit to break', 'My first habit', ' ']) { assert.ok(M.isUnnamed({ ...walk, name })); assert.ok(!M.isUnnamed({ ...walk, name, entries: { [day(1)]: e('Full') } }), 'logged ones stay'); }
+assert.ok(!M.isUnnamed(walk));
 console.log('PASS: outcomes from taps, streaks, held off, runs with dates, backup round trip.');
 
 // Taps on screen
 const stored = () => JSON.parse(localStorage.getItem(M.KEY)); const t = M.today();
-localStorage.setItem(M.KEY, JSON.stringify({ habits: [sweets, { ...walk, entries: { [t]: e('Missed') } }] }));
-const App = () => { const store = M.useHabits(); return React.createElement(M.QuickLog, { store, habits: store.data.habits }); };
+localStorage.setItem(M.KEY, JSON.stringify({ habits: [sweets, { ...walk, id: 'blank', name: 'New habit to build' }, { ...walk, entries: { [t]: e('Missed') } }] }));
+const App = () => { const store = M.useHabits(); return React.createElement(M.QuickLog, { store }); };
 const root = createRoot(document.getElementById('root')); await act(() => root.render(React.createElement(App)));
 const button = (x, at = 0) => [...document.querySelectorAll('button')].filter((b) => b.textContent.startsWith(x) || b.getAttribute('aria-label') === x)[at];
 const click = (x) => { const b = button(x); assert.ok(b, x); return act(() => b.click()); };
+assert.equal(document.querySelectorAll('.ql-row').length, 2); assert.ok(document.body.textContent.includes('1 unnamed habit in Habits'));
 await click('Sweets'); let entry = stored().habits[0].entries[t];
 assert.equal(entry.events.length, 1); assert.equal(entry.events[0].kind, 'craving'); assert.ok(Math.abs(Date.parse(entry.events[0].at) - Date.now()) < 5000);
 await click('Undo'); assert.equal(stored().habits[0].entries[t], undefined);
-await click('Walk'); assert.equal(stored().habits[1].entries[t].events[0].kind, 'done'); await click('Undo'); assert.deepEqual(stored().habits[1].entries[t], e('Missed'));
+await click('Walk'); assert.equal(stored().habits[2].entries[t].events[0].kind, 'done'); await click('Undo'); assert.deepEqual(stored().habits[2].entries[t], e('Missed'));
 await click('More for Sweets'); await click('Held off'); entry = stored().habits[0].entries[t]; assert.equal(entry.events[0].outcome, 'held'); assert.equal(entry.status, 'Resisted');
 await click('Gave in'); entry = stored().habits[0].entries[t]; assert.equal(entry.events.length, 1); assert.equal(entry.status, 'Lapse');
 await click('Sweets'); assert.ok(button('Undo')); await act(() => new Promise((ok) => setTimeout(ok, 5100))); assert.ok(!button('Undo'), 'Undo leaves after 5 seconds'); assert.equal(stored().habits[0].entries[t].events.length, 2);

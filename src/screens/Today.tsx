@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { flags, todays, DIM_NAMES } from '../data/mock';
 import type { Challenge, Flag, Scenario, TodayData } from '../types';
 import type { Autopilot } from '../lib/autopilot';
-import { isUntouchedStarter, useHabits } from '../lib/habits';
+import { useHabits } from '../lib/habits';
 import type { StaysState } from '../lib/useStays';
 import { LocationPanel } from '../components/LocationPanel';
 import { QuickLog } from '../components/QuickLog';
-import { Bar, FiringDot, OwnTag, RecordStrip, Screen, ScreenHeader } from '../components/ui';
+import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } from '../components/ui';
 import { Connectome, DendriteField, NeuronMarker, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
@@ -57,12 +57,41 @@ export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpen
   const [answer, setAnswer] = useState<string | null>(null);
   const challenged = flag ? !!challenges[flag.id] : false;
 
+  const statement = flag && (
+    <div className="relative mt-[18px] overflow-hidden border border-line-2 bg-panel p-4 pb-3.5">
+      <span className="signal edge-sweep" />
+      <div className="label flex justify-between">
+        <span className="flex items-center gap-2 text-violet-ink"><FiringDot />{flag.dim} {flag.dimName}</span>
+        <span className="text-ink-2">Confidence {flag.confidence.toFixed(2)}</span>
+      </div>
+      <div className="mt-2.5"><Bar value={flag.confidence} /></div>
+      {flag.live && <div className="mt-3.5"><OwnTag /></div>}
+      <p className="mt-3.5 text-[17px] font-medium leading-[1.35] text-pretty">{flag.claim}</p>
+      <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">{flag.summary}</p>
+      <div className="mt-4 flex gap-2.5">
+        <button type="button" onClick={() => onOpenFlag(flag.id)} className="h-11 flex-1 border border-line-2 text-[13px] font-medium">Open flag</button>
+        <button type="button" disabled={challenged} onClick={() => onChallenge(flag.id)}
+          className={`h-11 flex-1 border text-[13px] font-medium ${challenged ? 'border-amber text-amber' : 'border-violet text-violet-ink'}`}>
+          {challenged ? 'Challenged · pending' : 'Challenge this'}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <Screen>
-      <ScreenHeader title={d.date} sample />
-      <RecordStrip r={d.record} />
+      <ScreenHeader title={new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).replace(',', '')} />
 
-      <div className="pt-4"><QuickLog store={habits} habits={habits.data.habits.filter((h) => !isUntouchedStarter(h))} /></div>
+      {/* Yours */}
+      <div className="pt-5"><QuickLog store={habits} /></div>
+      {flag?.live && statement}
+      <LocationPanel s={stays} a={reading} />
+
+      {/* Everything below comes from data/mock.ts, apart from F1's row in the raster once it is real. */}
+      <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-3.5">
+        <SampleTag /><span className="label text-ink-3">{f1 ? 'Below, only F1 is yours' : 'Nothing below is yours yet'}</span>
+      </div>
+      <RecordStrip r={d.record} />
 
       {scenario !== 'quiet' && (
         <div className="pt-6">
@@ -75,27 +104,7 @@ export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpen
 
       <Novelty d={d} showHistory={scenario === 'flag'} />
 
-      {/* Statement */}
-      {flag && (
-        <div className="relative mt-[18px] overflow-hidden border border-line-2 bg-panel p-4 pb-3.5">
-          <span className="signal edge-sweep" />
-          <div className="label flex justify-between">
-            <span className="flex items-center gap-2 text-violet-ink"><FiringDot />{flag.dim} {flag.dimName}</span>
-            <span className="text-ink-2">Confidence {flag.confidence.toFixed(2)}</span>
-          </div>
-          <div className="mt-2.5"><Bar value={flag.confidence} /></div>
-          {flag.live && <div className="mt-3.5"><OwnTag /></div>}
-          <p className="mt-3.5 text-[17px] font-medium leading-[1.35] text-pretty">{flag.claim}</p>
-          <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">{flag.summary}</p>
-          <div className="mt-4 flex gap-2.5">
-            <button type="button" onClick={() => onOpenFlag(flag.id)} className="h-11 flex-1 border border-line-2 text-[13px] font-medium">Open flag</button>
-            <button type="button" disabled={challenged} onClick={() => onChallenge(flag.id)}
-              className={`h-11 flex-1 border text-[13px] font-medium ${challenged ? 'border-amber text-amber' : 'border-violet text-violet-ink'}`}>
-              {challenged ? 'Challenged · pending' : 'Challenge this'}
-            </button>
-          </div>
-        </div>
-      )}
+      {flag && !flag.live && statement}
 
       {/* Question */}
       {d.question && (
@@ -139,8 +148,6 @@ export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpen
           <p className="mt-6 text-[13px] leading-[1.5] text-ink-3 text-pretty">{d.quietNote}</p>
         </div>
       )}
-
-      <LocationPanel s={stays} a={reading} />
 
       <DendriteField live={scenario !== 'quiet'} className="-mx-5 min-h-6" />
     </Screen>

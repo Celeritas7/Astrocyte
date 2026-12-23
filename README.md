@@ -89,6 +89,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Import setup or backup JSON without overwriting matching habit IDs; app/team labels are editable locally. Print inclusion choices are preserved when importing.
 - Add making or breaking habits; edit their issue, trigger, action, suggestion and printable alias.
 - Record dated outcomes, optional notes, and the office habit's early-stop/work-needed response. Select a past date or history entry to correct it. Blank dates are unreported.
+- A new habit is saved once it has a name. Unnamed habits with no record stay in Habits and are left out of the one-tap list.
 - One tap on Today or Habits logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
 - Preview a blank monthly sheet or include recorded check-ins, then use **Print / Save as PDF**. App/team names and the real habit name are excluded by default. Personal notes are excluded separately. Issue/action text is included by default; turn off details if it contains private wording.
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
