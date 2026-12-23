@@ -8,9 +8,12 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "test:habits": "node tests/habits.dom.mjs"
+    "test:habits": "node tests/habits.dom.mjs",
+    "test:autopilot": "node tests/autopilot.mjs",
+    "test:quick-log": "node tests/quick-log.dom.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.107.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

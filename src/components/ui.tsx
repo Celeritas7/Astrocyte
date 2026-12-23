@@ -33,6 +33,11 @@ export function SampleTag() {
   return <span className="label inline-block whitespace-nowrap border border-amber/60 px-1.5 py-1 text-[10px] text-ink-2">Sample data</span>;
 }
 
+/** Marks a reading computed from the user's own data on an otherwise sample screen. */
+export function OwnTag({ children = 'Your stays' }: { children?: ReactNode }) {
+  return <span className="label inline-block whitespace-nowrap border border-violet px-1.5 py-1 text-[10px] text-violet-ink">{children}</span>;
+}
+
 export function ScreenHeader({ title, right, sample = false }: { title: string; right?: ReactNode; sample?: boolean }) {
   return (
     <div className="flex items-baseline justify-between gap-4">

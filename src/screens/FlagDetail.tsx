@@ -1,20 +1,28 @@
 import { Fragment, useEffect, useState } from 'react';
 import { load, save } from '../lib/store';
 import type { Challenge, Evidence, Flag } from '../types';
-import { OutcomeStrip, SampleTag, Screen, SegMeter } from '../components/ui';
+import { OutcomeStrip, OwnTag, SampleTag, Screen, SegMeter } from '../components/ui';
 import { DendriteField } from '../components/Neural';
 
+const COLS = 'grid grid-cols-[34px_44px_1fr] items-center gap-3';
+/** Computed evidence can span two weeks, so its day labels carry the date and need a wider column. */
+const COLS_DATED = 'grid grid-cols-[48px_44px_1fr] items-center gap-3';
+
 function RouteTrace({ e, live }: { e: Extract<Evidence, { kind: 'route' }>; live: boolean }) {
+  const cols = e.days.some((d) => d.day.length > 3) ? COLS_DATED : COLS;
+  // Rows with a note don't name the stops, nor do full rows, so name them once above.
+  const named = e.days.every((d) => d.time || d.note);
   return (
     <div className="mt-3 flex flex-col gap-[9px] font-mono text-xs leading-none">
+      {named && <p className="mb-1 leading-[1.5] text-ink-2">{e.stops.join(' → ')}</p>}
       {e.days.map((d, i) =>
         d.time ? (
-          <div key={d.day} className="grid grid-cols-[34px_44px_1fr] items-center gap-3">
+          <div key={d.day} className={cols}>
             <span className="uppercase text-ink-3">{d.day}</span>
             <span>{d.time}</span>
             <div className="relative flex items-center">
               {e.stops.map((s, si) => (
-                <Fragment key={s}>
+                <Fragment key={si}>
                   {si > 0 && (d.gapAfter === si - 1
                     ? <span className="h-0 flex-1 border-t border-dashed border-ink-4" />
                     : <span className="h-px flex-1 bg-ink-4" />)}
@@ -25,10 +33,11 @@ function RouteTrace({ e, live }: { e: Extract<Evidence, { kind: 'route' }>; live
             </div>
           </div>
         ) : (
-          <div key={d.day} className="grid grid-cols-[34px_44px_1fr] items-center gap-3">
+          <div key={d.day} className={cols}>
             <span className="uppercase text-ink-3">{d.day}</span>
             <span className="text-ink-3">—</span>
-            <div className="flex justify-between text-[10px] text-ink-3">{e.stops.map((s) => <span key={s}>{s}</span>)}</div>
+            {d.note ? <span className="text-ink-3">{d.note}</span>
+              : <div className="flex justify-between text-[10px] text-ink-3">{e.stops.map((s, si) => <span key={si}>{s}</span>)}</div>}
           </div>
         ),
       )}
@@ -66,13 +75,13 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
     <Screen className="pb-8">
       <div className="label flex items-center justify-between">
         <button type="button" onClick={onBack} className="-m-3 min-h-11 p-3 text-ink-2">‹ Back</button>
-        <span className={settled || contested ? 'text-amber' : 'text-ink-3'}>{contested ? `#${flag.id} · Contested` : flag.statusLabel}</span>
+        <span className={settled || contested ? 'text-amber' : 'text-ink-3'}>{contested ? (flag.live ? 'Contested' : `#${flag.id} · Contested`) : flag.statusLabel}</span>
       </div>
 
       <div className="label mt-6 flex items-center gap-2 text-violet-ink">
         {settled ? <span className="size-[7px] rounded-full border border-amber" /> : <span className="soma-pulse size-[7px] rounded-full bg-violet" />}
         {flag.dim} {flag.dimName}
-        <SampleTag />
+        {flag.live ? <OwnTag /> : <SampleTag />}
       </div>
       <h1 className={`mt-2.5 text-2xl font-medium leading-[1.25] tracking-[-.01em] text-pretty ${settled ? 'text-ink-2' : ''}`}>{flag.claim}</h1>
 
@@ -112,7 +121,7 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
           <p className="mt-2 text-[13px] leading-[1.5] text-ink-2 text-pretty">{flag.verdict}</p>
         </>
       )}
-      {contested && <p className="mt-4 text-[13px] leading-[1.5] text-ink-3">Verdict pending · due within 24 h · kept either way.</p>}
+      {contested && <p className="mt-4 text-[13px] leading-[1.5] text-ink-3">{flag.live ? 'Kept on this device next to the reading. The evidence above still updates.' : 'Verdict pending · due within 24 h · kept either way.'}</p>}
 
       {!settled && !contested && (
         <div className="mt-[22px] flex gap-2.5">
@@ -124,14 +133,14 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
 
       <DendriteField live={!settled} className="-mx-5 min-h-4" />
 
-      <div className="border-t border-line pt-3.5">
+      {h && <div className="border-t border-line pt-3.5">
         <div className="label flex justify-between gap-3 text-ink-3">
           <span>{h.title}</span>
           <span><span className="text-violet-ink">{h.tally.right} right</span> · <span className="text-amber">{h.tally.wrong} wrong</span> · {h.tally.open} open</span>
         </div>
         <div className="mt-2.5"><OutcomeStrip outcomes={h.outcomes} current={h.current} /></div>
         <p className="mt-2.5 font-mono text-[11px] leading-[1.4] text-ink-3">{h.note}</p>
-      </div>
+      </div>}
     </Screen>
   );
 }

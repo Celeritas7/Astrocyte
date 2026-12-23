@@ -1,8 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Challenge, Scenario, Tab } from './types';
 import { flags } from './data/mock';
 import { useBackLayer } from './lib/backStack';
 import { load, save } from './lib/store';
+import { analyse, toFlag, toTrajectory } from './lib/autopilot';
+import { useStays } from './lib/useStays';
 import { TabBar } from './components/TabBar';
 import { ChallengeSheet } from './components/ChallengeSheet';
 import { Today } from './screens/Today';
@@ -35,18 +37,27 @@ export default function App() {
   useEffect(() => save('astrocyte.challenges', challenges), [challenges]);
   useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId]);
 
-  const flag = flagId != null ? flags[flagId] : null;
+  const stays = useStays();
+  // Real F1 stands in for the sample one only with enough days. The ?day / ?data previews stay pure sample.
+  const reading = useMemo(() => (stays.account !== 'out' && stays.stays.length && stays.at != null ? analyse(stays.stays, stays.at) : null), [stays.account, stays.stays, stays.at]);
+  const f1 = reading?.enough && !dayParam && !thin ? reading : null;
+  const f1Flag = useMemo(() => (f1 ? toFlag(f1) : null), [f1]);
+  const f1Line = useMemo(() => (f1 && stays.at != null ? toTrajectory(stays.stays, stays.at) : null), [f1, stays.stays, stays.at]);
+  const flagOf = (id: number | null) => (id == null ? null : id === f1Flag?.id ? f1Flag : flags[id] ?? null);
+
+  const flag = flagOf(flagId);
+  const sheetFlag = flagOf(sheetFor);
   const goTab = (t: Tab) => { setFlagId(null); setTab(t); save('astrocyte.tab', t); };
-  useBackLayer(flagId != null, () => setFlagId(null));
-  useBackLayer(sheetFor != null, () => setSheetFor(null));
+  useBackLayer(flag != null, () => setFlagId(null));
+  useBackLayer(sheetFlag != null, () => setSheetFor(null));
 
   let screen: ReactNode;
   if (flag) {
     screen = <FlagDetail flag={flag} challenge={challenges[flag.id]} onBack={() => setFlagId(null)} onChallenge={() => setSheetFor(flag.id)} />;
   } else if (tab === 'today') {
-    screen = <Today scenario={scenario} challenges={challenges} onOpenFlag={setFlagId} onChallenge={setSheetFor} />;
+    screen = <Today scenario={scenario} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} onOpenFlag={setFlagId} onChallenge={setSheetFor} />;
   } else if (tab === 'self') {
-    screen = <SelfModel thin={thin} />;
+    screen = <SelfModel thin={thin} f1={f1Line} />;
   } else if (tab === 'habits') {
     screen = <Habits />;
   } else if (tab === 'log') {
@@ -59,9 +70,9 @@ export default function App() {
     <div className="flex min-h-dvh flex-col bg-bg font-sans text-ink-1">
       <main className="flex flex-1 flex-col pt-[max(env(safe-area-inset-top),24px)]">{screen}</main>
       {!flag && <TabBar tab={tab} onTab={goTab} />}
-      {sheetFor != null && (
+      {sheetFor != null && sheetFlag && (
         <ChallengeSheet
-          flag={flags[sheetFor]}
+          flag={sheetFlag}
           onClose={() => setSheetFor(null)}
           onSubmit={(c) => setChallenges((p) => ({ ...p, [sheetFor]: c }))}
         />

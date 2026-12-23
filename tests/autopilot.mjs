@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { unlink } from 'node:fs/promises';
+import { build } from 'esbuild';
+import { addDays, days, jst, stay, workday } from './fake-stays.mjs';
+await build({ entryPoints: ['src/lib/autopilot.ts'], outfile: 'tests/.autopilot-test.mjs', bundle: true, platform: 'node', format: 'esm' });
+const A = await import('./.autopilot-test.mjs');
+await unlink('tests/.autopilot-test.mjs');
+const test = (name, fn) => { fn(); console.log('PASS:', name); };
+const FRI = '2026-11-20', night = Date.parse(jst(FRI, '23:00'));
+const times = ['18:02', '18:11', '18:19', '18:07', '18:14'];
+
+test('same route 5 days: flagged, with stops, days and times', () => {
+  const stays = days(FRI, 14, (d, i) => ({ leave: times[i % 5] }));
+  const a = A.analyse(stays, night);
+  assert.ok(a.enough && a.flagged);
+  assert.deepEqual(a.route.stops, ['Office', 'Corner shop', 'Home']);
+  assert.equal(a.strength, 1); assert.equal(a.confidence, 0.78);
+  const f = A.toFlag(a);
+  assert.equal(f.claim, 'Same stops, same window, 7 of 7 days');
+  assert.equal(f.evidence.kind, 'route'); assert.equal(f.evidence.days.length, 7);
+  assert.match(f.evidence.days[6].day, /^Fri 20$/); assert.match(f.evidence.days[6].time, /^18:\d\d$/);
+  assert.equal(A.toFlag(A.analyse(stays.slice().reverse(), night)).id, f.id, 'order of rows does not matter');
+  assert.ok(f.live && f.id > 1e6);
+});
+test('exactly 5 days, then 4: threshold is met at 4 and not at 3', () => {
+  const only = (n) => days(FRI, 14, (d) => (d > addDays(FRI, -n) ? {} : { via: d < '2026-11-16' ? [] : ['gym'], leave: d < '2026-11-12' ? '15:00' : `${12 + Number(d.slice(8)) % 7}:00`, out: `${1 + Number(d.slice(8)) % 5}:0` }));
+  const five = A.analyse(only(5), night); // Mon–Fri
+  assert.equal(five.route.matched, 5); assert.equal(five.strength, 0.75); assert.ok(five.flagged);
+  const four = A.analyse(only(4), night);
+  assert.equal(four.route.matched, 4); assert.equal(four.strength, 0.6); assert.ok(four.flagged);
+  const three = A.analyse(only(3), night);
+  assert.equal(three.route.matched, 3); assert.ok(!three.flagged); assert.equal(A.toFlag(three), null);
+});
+test('varied routes: no flag', () => {
+  const vias = [['shop'], ['gym'], [], ['cafe'], ['book', 'shop']];
+  const a = A.analyse(days(FRI, 14, (d, i) => ({ via: vias[i % 5], leave: `${15 + (i % 6)}:0`, out: `${5 + (i % 4)}:0` })), night);
+  assert.ok(a.enough && !a.flagged); assert.ok(a.strength < 0.6);
+});
+test('same stops at scattered times: no flag', () => {
+  const a = A.analyse(days(FRI, 14, (d, i) => ({ leave: `${12 + (i % 7)}:30`, out: `${4 + (i % 5)}:0` })), night);
+  assert.ok(!a.flagged);
+  assert.ok(a.route.evidence.days.some((d) => d.time === null && /same stops, left/.test(d.note)));
+});
+test('the ±20 minute window: 40 minutes apart counts, 41 does not', () => {
+  const run = (last) => A.analyse(days(FRI, 14, (d) => ({ out: `${3 + Number(d.slice(8)) % 5}:0`, leave: d === FRI ? last : d > '2026-11-16' ? '18:00' : `${10 + Number(d.slice(8)) % 5}:0` })), night).route.matched;
+  assert.equal(run('18:40'), 4); assert.equal(run('18:41'), 3);
+});
+test('thin data: under 7 days says so and raises nothing', () => {
+  const a = A.analyse(days(FRI, 6, () => ({})), night);
+  assert.deepEqual([a.enough, a.days, a.flagged, a.pattern], [false, 6, false, null]);
+  assert.equal(A.toFlag(a), null); assert.equal(A.toTrajectory(days(FRI, 6, () => ({})), night), null);
+  assert.equal(A.analyse([], night).days, 0);
+});
+test('unnamed stops: shown as such, lower confidence, never an endpoint', () => {
+  const a = A.analyse(days(FRI, 14, () => ({ via: [null] })), night);
+  assert.deepEqual(a.route.stops, ['Office', 'unnamed stop', 'Home']);
+  assert.equal(a.confidence, 0.68); assert.match(A.toFlag(a).caveat, /1 stop on this route has no name/);
+  const eight = A.analyse(days(FRI, 8, () => ({ via: [null] })), night);
+  assert.ok(eight.strength >= 0.6 && !eight.flagged, 'an unnamed stop needs more days');
+  const anchored = days(FRI, 14, () => ({ via: [null] })).map((s) => (s.place_id ? s : { ...s, anchor_label: 'Kiosk' }));
+  assert.equal(A.analyse(anchored, night).route.stops[1], 'Kiosk');
+});
+test('stays under 5 minutes are skipped and the place around them stays one stay', () => {
+  const v = A.toVisits([stay(FRI, '9:00', '12:00', 'office'), stay(FRI, '12:03', '12:07', 'shop'), stay(FRI, '12:10', '18:00', 'office'), stay(FRI, '18:10', '18:15', 'cafe')], night);
+  assert.deepEqual(v.map((x) => x.name), ['Office', 'Cafe Mori']);
+});
+test('midnight and timezone: Tokyo days, whatever the device zone', () => {
+  assert.equal(A.tokyoDay(Date.parse('2026-11-19T14:59:00Z')), '2026-11-19');
+  assert.equal(A.tokyoDay(Date.parse('2026-11-19T15:00:00Z')), '2026-11-20');
+  const g = A.groupByDay(A.toVisits([stay('2026-11-19', '22:00', '32:00', 'home'), stay(FRI, '9:00', '18:00', 'office')], night));
+  assert.deepEqual(g.map((d) => [d.day, d.places.map((p) => p.name)]), [['2026-11-19', ['Home']], [FRI, ['Home', 'Office']]]);
+  const sliver = A.groupByDay(A.toVisits([stay('2026-11-19', '22:00', '24:03', 'cafe')], night));
+  assert.deepEqual(sliver.map((d) => d.day), ['2026-11-19']);
+});
+test('a route left either side of midnight is one window', () => {
+  // Late shifts: leaving 23:50 on some nights, 00:05 (the next Tokyo day) on others; home after midnight.
+  const week = ['2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19'];
+  const stays = week.flatMap((d, i) => { const end = i % 3 === 2 ? '24:05' : '23:50'; return [stay(d, '15:00', end, 'office'), stay(d, '24:30', '32:00', 'home')]; });
+  const a = A.analyse(stays, night);
+  assert.deepEqual(a.route.stops, ['Office', 'Home']); assert.ok(a.route.matched >= 4);
+  assert.match(a.route.window, /^23:50–00:05$/);
+});
+test('today only counts once the route has happened', () => {
+  const noon = Date.parse(jst(FRI, '12:00'));
+  const stays = [...days(addDays(FRI, -1), 14, () => ({ out: '8:10' })), stay(FRI, '0:00', '7:00', 'home'), stay(FRI, '9:00', null, 'office')];
+  const r = A.analyse(stays, noon).route;
+  assert.deepEqual([r.matched, r.sampled], [6, 6]);
+});
+test('an open stay that was never closed does not invent days', () => {
+  const a = A.analyse([stay('2026-11-01', '9:00', null, 'home')], night);
+  assert.ok(a.days <= 2);
+});
+test('two devices overlapping: the later place wins', () => {
+  const v = A.toVisits([stay(FRI, '0:00', '20:00', 'home'), stay(FRI, '9:00', '18:00', 'office')], night);
+  assert.equal(new Date(v[0].end).toISOString(), jst(FRI, '9:00'));
+});
+test('same place at the same time on most days, without home and office', () => {
+  const stays = Array.from({ length: 10 }, (_, i) => addDays(FRI, i - 9)).flatMap((d, i) => [stay(d, '0:00', `${6 + (i % 5)}:0`, 'home'), ...(i % 4 ? [stay(d, `12:${10 + i}`, '13:00', 'cafe')] : []), stay(d, `${14 + (i % 5)}:0`, '24:00', 'home')]);
+  const a = A.analyse(stays, night);
+  assert.equal(a.samePlace.stops[0], 'Cafe Mori'); assert.equal(a.samePlace.matched, 7);
+  assert.equal(A.claim(a.samePlace), 'Same place, same window, 7 of 10 days');
+});
+test('new places: only with 14 days to compare with', () => {
+  const plan = (d) => ({ via: d === '2026-11-18' ? ['book'] : ['shop'] });
+  assert.deepEqual(A.analyse(days(FRI, 14, plan), night).newPlaces, ['Book shop']);
+  assert.equal(A.analyse(days(FRI, 10, plan), night).newPlaces, null);
+});
+test('trajectory uses only what was known each day; wording stays an observation', () => {
+  const stays = days(FRI, 20, () => ({}));
+  const t = A.toTrajectory(stays, night), a = A.analyse(stays, night);
+  assert.equal(t.now, a.strength); assert.equal(t.points.length, 14);
+  assert.doesNotMatch(JSON.stringify(A.toFlag(a)), /should|try |avoid|better|bad/i);
+  assert.equal(A.ideas(a.route)[0], 'Try a different street home once this week');
+  assert.equal(A.weekOf(night), '2026-11-16');
+});

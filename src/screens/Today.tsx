@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { flags, todays, DIM_NAMES } from '../data/mock';
-import type { Challenge, Scenario, TodayData } from '../types';
-import { Bar, FiringDot, RecordStrip, Screen, ScreenHeader } from '../components/ui';
+import type { Challenge, Flag, Scenario, TodayData } from '../types';
+import type { Autopilot } from '../lib/autopilot';
+import { isUntouchedStarter, useHabits } from '../lib/habits';
+import type { StaysState } from '../lib/useStays';
+import { LocationPanel } from '../components/LocationPanel';
+import { QuickLog } from '../components/QuickLog';
+import { Bar, FiringDot, OwnTag, RecordStrip, Screen, ScreenHeader } from '../components/ui';
 import { Connectome, DendriteField, NeuronMarker, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
@@ -33,14 +38,21 @@ function Novelty({ d, showHistory }: { d: TodayData; showHistory: boolean }) {
   );
 }
 
-export function Today({ scenario, challenges, onOpenFlag, onChallenge }: {
+export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpenFlag, onChallenge }: {
   scenario: Scenario;
+  /** Real F1 with enough data, else null and the sample F1 shows. */
+  f1: Autopilot | null;
+  f1Flag: Flag | null;
+  stays: StaysState;
+  reading: Autopilot | null;
   challenges: Record<number, Challenge>;
   onOpenFlag: (id: number) => void;
   onChallenge: (id: number) => void;
 }) {
   const d = todays[scenario];
-  const flag = d.flagId != null ? flags[d.flagId] : null;
+  const flag = f1 ? f1Flag : d.flagId != null ? flags[d.flagId] : null;
+  const strengths = f1 ? [f1.strength, ...d.strengths.slice(1)] : d.strengths;
+  const habits = useHabits();
   const firing = flag ? Number(flag.dim.slice(1)) - 1 : null;
   const [answer, setAnswer] = useState<string | null>(null);
   const challenged = flag ? !!challenges[flag.id] : false;
@@ -50,12 +62,14 @@ export function Today({ scenario, challenges, onOpenFlag, onChallenge }: {
       <ScreenHeader title={d.date} sample />
       <RecordStrip r={d.record} />
 
+      <div className="pt-4"><QuickLog store={habits} habits={habits.data.habits.filter((h) => !isUntouchedStarter(h))} /></div>
+
       {scenario !== 'quiet' && (
-        <div className="pt-3">
+        <div className="pt-6">
           <div className="label mb-[7px] flex justify-between text-[10px] text-ink-3">
             <span>Activity · F1–F5</span><span>{flag ? 'Density = pattern strength' : 'No node above 0.60'}</span>
           </div>
-          <SpikeRaster strengths={d.strengths} firing={firing} />
+          <SpikeRaster strengths={strengths} firing={firing} />
         </div>
       )}
 
@@ -70,6 +84,7 @@ export function Today({ scenario, challenges, onOpenFlag, onChallenge }: {
             <span className="text-ink-2">Confidence {flag.confidence.toFixed(2)}</span>
           </div>
           <div className="mt-2.5"><Bar value={flag.confidence} /></div>
+          {flag.live && <div className="mt-3.5"><OwnTag /></div>}
           <p className="mt-3.5 text-[17px] font-medium leading-[1.35] text-pretty">{flag.claim}</p>
           <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">{flag.summary}</p>
           <div className="mt-4 flex gap-2.5">
@@ -124,6 +139,8 @@ export function Today({ scenario, challenges, onOpenFlag, onChallenge }: {
           <p className="mt-6 text-[13px] leading-[1.5] text-ink-3 text-pretty">{d.quietNote}</p>
         </div>
       )}
+
+      <LocationPanel s={stays} a={reading} />
 
       <DendriteField live={scenario !== 'quiet'} className="-mx-5 min-h-6" />
     </Screen>
