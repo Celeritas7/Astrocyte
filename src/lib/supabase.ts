@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 // Same project and public key as Akatsuki (Celeritas7/akatsuki js/config.js). Safe to ship: RLS guards every row.
-const URL_ = import.meta.env.VITE_SUPABASE_URL || 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
+const url = () => import.meta.env.VITE_SUPABASE_URL || 'https://wylxvmkcrexwfpjpbhyy.supabase.co';
+const publicKey = () => import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_e3pDOuxIdstaC7s0a680kQ_R10TrAyv';
 
 // All the apps share one origin (celeritas7.github.io), so localStorage is shared too.
 // An own slot means signing out here never signs Akatsuki out.
@@ -12,7 +12,7 @@ let client: Promise<SupabaseClient> | null = null;
 /** Loaded on demand: signed out, the app makes no request to Supabase. */
 export function getClient() {
   client ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(URL_, KEY, { auth: { storageKey: AUTH_KEY }, global: { headers: { 'x-akatsuki-app': 'astrocyte' } } }));
+    createClient(url(), publicKey(), { auth: { storageKey: AUTH_KEY }, global: { headers: { 'x-akatsuki-app': 'astrocyte' } } }));
   client.catch(() => { client = null; }); // offline before the chunk was cached: allow a retry
   return client;
 }

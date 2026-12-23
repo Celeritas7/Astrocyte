@@ -5,6 +5,7 @@ import { useBackLayer } from './lib/backStack';
 import { load, save } from './lib/store';
 import { analyse, toFlag, toTrajectory } from './lib/autopilot';
 import { useStays } from './lib/useStays';
+import { SyncProvider, useSync } from './lib/useSync';
 import { TabBar } from './components/TabBar';
 import { ChallengeSheet } from './components/ChallengeSheet';
 import { SignIn } from './screens/SignIn';
@@ -39,6 +40,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId]);
 
   const stays = useStays();
+  const sync = useSync(stays.userId);
   // Real F1 stands in for the sample one only with enough days. The ?day / ?data previews stay pure sample.
   const reading = useMemo(() => (stays.account === 'in' && stays.stays.length && stays.at != null ? analyse(stays.stays, stays.at) : null), [stays.account, stays.stays, stays.at]);
   const f1 = reading?.enough && !dayParam && !thin ? reading : null;
@@ -70,6 +72,7 @@ export default function App() {
   }
 
   return (
+    <SyncProvider value={sync}>
     <div className="flex min-h-dvh flex-col bg-bg font-sans text-ink-1">
       <main className="flex flex-1 flex-col pt-[max(env(safe-area-inset-top),24px)]">{screen}</main>
       {!flag && <TabBar tab={tab} onTab={goTab} />}
@@ -81,5 +84,6 @@ export default function App() {
         />
       )}
     </div>
+    </SyncProvider>
   );
 }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { load, save } from '../lib/store';
+import { LOG_KEY, LOG_MAX, type LogEntry, type LogKind as Kind } from '../lib/log';
+import { CHANGED, SYNCED } from '../lib/sync';
 import { Chip, Screen, ScreenHeader } from '../components/ui';
 import { DendriteField } from '../components/Neural';
 
-type Kind = 'Decision' | 'Claim accepted' | 'Adopted';
 const KINDS: Kind[] = ['Decision', 'Claim accepted', 'Adopted'];
 
 // Steps 2 and 3 adapt to the kind, so every entry is exactly three taps.
@@ -18,16 +19,22 @@ const STEP3: Record<Kind, { label: string; options: string[] }> = {
   Adopted: { label: 'Exposure was', options: ['< 72 h ago', 'Older', 'Unsure'] },
 };
 
-interface Entry { kind: Kind; a: string; b: string; about: string; ms: number; at: string }
-
 export function Log() {
   const [kind, setKind] = useState<Kind | null>(null);
   const [a, setA] = useState<string | null>(null);
   const [b, setB] = useState<string | null>(null);
   const [about, setAbout] = useState('');
   const t0 = useRef<number | null>(null);
-  const [entries, setEntries] = useState<Entry[]>(() => load('astrocyte.log', []));
-  useEffect(() => save('astrocyte.log', entries), [entries]);
+  const [entries, setEntries] = useState<LogEntry[]>(() => load(LOG_KEY, []));
+  useEffect(() => {
+    if (JSON.stringify(entries) === JSON.stringify(load(LOG_KEY, []))) return;
+    save(LOG_KEY, entries); window.dispatchEvent(new Event(CHANGED));
+  }, [entries]);
+  useEffect(() => {
+    const pulled = () => setEntries(load(LOG_KEY, []));
+    window.addEventListener(SYNCED, pulled);
+    return () => window.removeEventListener(SYNCED, pulled);
+  }, []);
 
   const start = () => { if (t0.current == null) t0.current = performance.now(); };
   const taps = (kind ? 1 : 0) + (a ? 1 : 0) + (b ? 1 : 0);
@@ -40,7 +47,7 @@ export function Log() {
     if (!kind || !a || !b) return;
     const ms = performance.now() - (t0.current ?? performance.now());
     const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-    setEntries((e) => [{ kind, a, b, about: about.trim(), ms, at }, ...e].slice(0, 500));
+    setEntries((e) => [{ kind, a, b, about: about.trim(), ms, at, id: crypto.randomUUID(), ts: Date.now() }, ...e].slice(0, LOG_MAX));
     setKind(null); setA(null); setB(null); setAbout(''); t0.current = null;
   };
 

@@ -64,7 +64,7 @@ Every motion effect is driven by data. Raster density shows pattern strength, ed
 ## Phases
 
 1. **Phase 1 (this):** app shell, all six screens on mock data, PWA on GitHub Pages.
-2. **Phase 2: Supabase.** Sign-in and reading stays are done (see below). Still local: log entries, challenges, habits, budget.
+2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits and Log entries are done (see below). Still local: challenges, budget, print choices.
 3. **Phase 3: Judgements.** Read location, mood, weather and health from the shared data layer. Compute F1–F5 strengths, confidence and evidence (e.g. a Supabase Edge Function on a schedule). Write flags and verdicts. Calculate the track record from resolved flags.
 4. **Phase 4: Android.** Run `npm i @capacitor/core @capacitor/cli @capacitor/android`, then `npx cap init astrocyte <app.id>` and `npx cap add android`. Native location and health permissions come in here.
 
@@ -82,6 +82,16 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading and the sample F1 stays.
 - New places need 14 days of stays to compare with. They are listed, and don't change the strength.
 
+## Sync
+
+Habits and Log entries sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
+
+- The device copy is the working copy, so the app works offline. A sync runs on sign-in, 1.5 seconds after a change, and when the app comes to the front or back online.
+- One row per habit, day outcome, tap and Log entry (`src/lib/sync.ts`). Taps from two devices add up. If the same item was changed on both, the last device to sync wins. Deleting a habit wins over changes to it.
+- Unnamed habits with no record, print choices, challenges and the budget are not synced.
+- Before a device's first sync, its habits and log are copied to `astrocyte.before-sync` in localStorage.
+- Row-level security lets each account reach only its own rows. The content is not end-to-end encrypted: whoever administers the Supabase project can read it.
+
 ## Personal habits and printable sheets
 
 Habits now supports real local habits alongside the original demo (under **Original demo habits**). Personal setup is imported from a local JSON file, keeping private habit wording and team names out of public source. Imported screen-check habits can use specialized confirmation controls. The app does not control hardware or issue scheduled notifications.
@@ -93,9 +103,9 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - One tap on Today or Habits logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
 - Preview a blank monthly sheet or include recorded check-ins, then use **Print / Save as PDF**. App/team names and the real habit name are excluded by default. Personal notes are excluded separately. Issue/action text is included by default; turn off details if it contains private wording.
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
-- Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. There is no cloud sync; export a JSON backup before changing browsers or clearing data. Backups contain private details.
+- Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

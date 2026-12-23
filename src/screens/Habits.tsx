@@ -7,6 +7,7 @@ import { ScreenOffDashboard } from '../components/ScreenOffDashboard';
 import { HabitCalendar } from '../components/HabitCalendar';
 import { HabitPlan, type Plan } from '../components/HabitPlan';
 import { QuickLog } from '../components/QuickLog';
+import { syncText, useSyncState } from '../lib/useSync';
 import { KEY, eventText, initial, parseHabits, today, useHabits, type Entry, type Habit } from '../lib/habits';
 export { parseHabits };
 
@@ -14,6 +15,7 @@ export function sheetMonth(month: string, offset: number) { const [year, m] = mo
 const statuses = (h: Habit) => h.kind === 'breaking' ? ['Resisted', 'Replacement used', 'Lapse', 'Not applicable'] : h.office ? ['Screen off confirmed', 'Missed', 'Not at office'] : ['Full', 'Partial', 'Rest', 'Missed'];
 export function Habits() {
   const store = useHabits();
+  const sync = useSyncState();
   const { data, setData, error } = store;
   const [importMessage, setImportMessage] = useState('');
   const [selected, setSelected] = useState(data.habits[0].id);
@@ -132,7 +134,7 @@ export function Habits() {
       <button className="habit-primary" onClick={() => setPreview(true)}>Preview printable sheet</button>
     </section>
     <details className="habit-card"><summary>Saved history · {Object.values(habit.entries).filter(e => e.status).length} outcomes</summary>{Object.entries(habit.entries).sort(([a],[b]) => b.localeCompare(a)).map(([d,e]) => <button className="habit-history" key={d} onClick={() => openCheckIn(d)}>{d} · {e.status || (e.events?.length ? `${e.events.length} logged` : 'Notes only')}</button>)}</details>
-    <p className="habit-muted">Habits are stored in this browser only. No cloud sync or timed notifications yet.</p><button onClick={backup}>Export backup (includes private details)</button>
+    <p className="habit-muted">{syncText(sync)} Print choices stay on this device. No timed notifications yet.</p>{sync.status !== 'off' && <button disabled={sync.status === 'syncing'} onClick={sync.now}>Sync now</button>} <button onClick={backup}>Export backup (includes private details)</button>
     <details className="habit-card"><summary>Original demo habits</summary><p>Sample data; separate from your habits above.</p><HabitExamples/></details>
     {preview && createPortal(<div className={`habit-print-overlay orientation-${twoUp ? 'portrait' : orientation}${twoUp ? ' two-up' : ''}${minimalPrint ? ' minimal-checklist' : ''}`} role="dialog" aria-modal="true" aria-label="Print preview"><style>{`@media print { @page { size: A4 ${twoUp ? 'portrait' : orientation}; margin: ${twoUp ? '8mm' : '12mm'}; } }`}</style><div className="habit-print-toolbar"><label><input type="checkbox" checked={twoUp} onChange={e=>enableTwoUp(e.target.checked)}/>2 sheets on one A4</label>{twoUp && <p>{printLayout === 'cards' ? 'Two copies of the same program, numbered from day 01.' : 'Selected month on top, next month below.'} Print on A4 portrait at 100% with 1 page per sheet; headers and footers off.</p>}<label><input type="checkbox" checked={minimalPrint} onChange={e=>setMinimalPrint(e.target.checked)}/>Minimal checklist</label><label>Preview orientation <select value={orientation} onChange={e=>setOrientation(e.target.value as 'portrait' | 'landscape')}><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label><button autoFocus onClick={() => setPreview(false)}>Close preview</button><button onClick={() => window.print()}>Print / Save as PDF</button><p>Turn off browser headers and footers in the print dialog to omit the site URL. Review any sensitive wording in the sheet below.</p></div>
       <div className="habit-paper-stack">{Array.from({length:twoUp ? 2 : 1},(_,copy)=><article key={copy} className="habit-paper">{(p.app || p.team) && <div className="paper-brand">{[p.app && data.labels.app, p.team && data.labels.team].filter(Boolean).join(' · ')}</div>}<div className="paper-kicker">{habit.kind === 'making' ? 'Habit making' : 'Habit breaking'} · {sheetMonth(month, copy)}</div>{habit.office && habit.kind === 'making' ? <header className="screen-sheet-heading"><div><span className="screen-sheet-kicker">Habit maker</span><h1>{(!minimalPrint && p.details && habit.issue.trim()) || (p.realName ? habit.name : habit.alias) || 'Routine sheet'}</h1></div></header> : <h1>{(!minimalPrint && p.details && habit.issue.trim()) || (p.realName ? habit.name : habit.alias) || 'Routine sheet'}</h1>}

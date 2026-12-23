@@ -47,14 +47,21 @@ export function useHabits(): HabitStore {
   useEffect(() => {
     if (loaded.blocked) { setError('Saved habits could not be read. Existing storage has been preserved. Export your original data before continuing.'); return; }
     if (data === loaded.data) return; // nothing changed yet
-    try { localStorage.setItem(KEY, JSON.stringify(data)); setError(''); } catch { setError('Changes could not be saved on this device. Keep this page open and export a backup.'); }
+    try {
+      const raw = JSON.stringify(data);
+      if (raw !== localStorage.getItem(KEY)) { localStorage.setItem(KEY, raw); window.dispatchEvent(new Event('astrocyte:changed')); }
+      setError('');
+    } catch { setError('Changes could not be saved on this device. Keep this page open and export a backup.'); }
   }, [data, loaded]);
   // A tap in another open tab must not be overwritten by this one.
   useEffect(() => {
     if (loaded.blocked) return;
     const sync = (e: StorageEvent) => { if (e.key === KEY && e.newValue) try { setData(parseHabits(JSON.parse(e.newValue))); } catch { /* keep what is on screen */ } };
+    // This tab's own sync brought something in.
+    const pulled = () => { try { setData(read()); } catch { /* keep what is on screen */ } };
     window.addEventListener('storage', sync);
-    return () => window.removeEventListener('storage', sync);
+    window.addEventListener('astrocyte:synced', pulled);
+    return () => { window.removeEventListener('storage', sync); window.removeEventListener('astrocyte:synced', pulled); };
   }, [loaded.blocked]);
   return { data, setData, blocked: loaded.blocked, error };
 }
