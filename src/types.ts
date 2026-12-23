@@ -49,7 +49,7 @@ export interface Trajectory {
   markIndex?: number;
 }
 
-export interface RouteDay { day: string; time: string | null; gapAfter?: number; note?: string }
+export interface RouteDay { day: string; time: string | null; gapAfter?: number; note?: string; /** Short stops on the way that day, left out of `stops`. */ short?: number }
 
 export type Evidence =
   | { kind: 'route'; title: string; range: string; stops: string[]; days: RouteDay[] }

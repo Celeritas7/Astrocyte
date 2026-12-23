@@ -23,7 +23,7 @@ test('same route 5 days: flagged, with stops, days and times', () => {
   assert.ok(f.live && f.id > 1e6);
 });
 test('exactly 5 days, then 4: threshold is met at 4 and not at 3', () => {
-  const only = (n) => days(FRI, 14, (d) => (d > addDays(FRI, -n) ? {} : { via: d < '2026-11-16' ? [] : ['gym'], leave: d < '2026-11-12' ? '15:00' : `${12 + Number(d.slice(8)) % 7}:00`, out: `${1 + Number(d.slice(8)) % 5}:0` }));
+  const only = (n) => days(FRI, 14, (d) => (d > addDays(FRI, -n) ? {} : { via: d < '2026-11-16' ? [] : ['gym'], leave: d < '2026-11-12' ? '15:00' : `${10 + Number(d.slice(8)) % 7}:00`, out: `${1 + Number(d.slice(8)) % 5}:0` }));
   const five = A.analyse(only(5), night); // Mon–Fri
   assert.equal(five.route.matched, 5); assert.equal(five.strength, 0.75); assert.ok(five.flagged);
   const four = A.analyse(only(4), night);
@@ -52,13 +52,37 @@ test('thin data: under 7 days says so and raises nothing', () => {
   assert.equal(A.analyse([], night).days, 0);
 });
 test('unnamed stops: shown as such, lower confidence, never an endpoint', () => {
-  const a = A.analyse(days(FRI, 14, () => ({ via: [null] })), night);
+  const a = A.analyse(days(FRI, 14, () => ({ via: [null], stop: 20 })), night);
   assert.deepEqual(a.route.stops, ['Office', 'unnamed stop', 'Home']);
   assert.equal(a.confidence, 0.68); assert.match(A.toFlag(a).caveat, /1 stop on this route has no name/);
-  const eight = A.analyse(days(FRI, 8, () => ({ via: [null] })), night);
+  const eight = A.analyse(days(FRI, 8, () => ({ via: [null], stop: 20 })), night);
   assert.ok(eight.strength >= 0.6 && !eight.flagged, 'an unnamed stop needs more days');
-  const anchored = days(FRI, 14, () => ({ via: [null] })).map((s) => (s.place_id ? s : { ...s, anchor_label: 'Kiosk' }));
+  const anchored = days(FRI, 14, () => ({ via: [null], stop: 20 })).map((s) => (s.place_id ? s : { ...s, anchor_label: 'Kiosk' }));
   assert.equal(A.analyse(anchored, night).route.stops[1], 'Kiosk');
+});
+const DIFFER = [['shop'], ['gym', null], [], ['cafe'], [null]];
+test('same stops: a short stop that is the same every day still reads as same stops', () => {
+  const a = A.analyse(days(FRI, 14, (d, i) => ({ leave: times[i % 5] })), night);
+  assert.equal(a.route.stopsDiffer, false); assert.deepEqual(a.route.stops, ['Office', 'Corner shop', 'Home']);
+  assert.equal(A.claim(a.route), 'Same stops, same window, 7 of 7 days');
+  assert.ok(a.route.evidence.days.every((d) => d.short === undefined));
+});
+test('same start, end and window with different short stops: flagged, and never called same stops', () => {
+  const stays = days(FRI, 14, (d, i) => ({ leave: d === '2026-11-17' ? '20:30' : times[i % 5], via: DIFFER[i % 5], out: `${3 + (i % 5)}:0` }));
+  const a = A.analyse(stays, night), f = A.toFlag(a);
+  assert.equal(a.route.stopsDiffer, true); assert.deepEqual(a.route.stops, ['Office', 'Home']); assert.equal(a.strength, 0.9);
+  assert.equal(f.claim, 'Office → Home, same window, 6 of 7 days'); assert.doesNotMatch(f.claim + f.summary, /same stops/i);
+  assert.match(f.caveat, /15 minutes or less/); assert.equal(a.confidence, 0.78, 'short unnamed stops cost nothing once left out');
+  const tue = f.evidence.days.find((d) => d.day === 'Tue 17'); assert.deepEqual([tue.time, tue.note], [null, 'left 20:30']);
+  assert.deepEqual([...new Set(f.evidence.days.filter((d) => d.time).map((d) => d.short))].sort(), [0, 1, 2]);
+});
+test('a stop over 15 minutes still makes it another route', () => {
+  const run = (stop) => A.analyse(days(FRI, 14, (d, i) => ({ via: [['shop'], ['gym'], ['cafe'], ['book'], ['park']][i % 5], stop, out: `${3 + (i % 5)}:0` })), night);
+  assert.ok(run(15).flagged); assert.ok(!run(16).flagged);
+});
+test('a short unnamed stop is not claimed to be the same stop', () => {
+  const a = A.analyse(days(FRI, 14, (d, i) => ({ via: [null], leave: '18:00', out: `${3 + (i % 5)}:0` })), night);
+  assert.equal(A.claim(a.route), 'Office → Home, same window, 7 of 7 days');
 });
 test('stays under 5 minutes are skipped and the place around them stays one stay', () => {
   const v = A.toVisits([stay(FRI, '9:00', '12:00', 'office'), stay(FRI, '12:03', '12:07', 'shop'), stay(FRI, '12:10', '18:00', 'office'), stay(FRI, '18:10', '18:15', 'cafe')], night);
