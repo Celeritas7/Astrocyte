@@ -1,45 +1,22 @@
 import { useState } from 'react';
 import { flags, todays, DIM_NAMES } from '../data/mock';
-import type { Challenge, Flag, Scenario, TodayData } from '../types';
+import type { Challenge, Flag, Scenario } from '../types';
 import type { Autopilot } from '../lib/autopilot';
 import { useHabits } from '../lib/habits';
 import type { StaysState } from '../lib/useStays';
 import { LocationPanel } from '../components/LocationPanel';
+import type { Novelty as NoveltyReading } from '../lib/novelty';
+import { Novelty, SampleNovelty } from '../components/Novelty';
 import { QuickLog } from '../components/QuickLog';
 import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } from '../components/ui';
-import { Connectome, DendriteField, NeuronMarker, SpikeRaster } from '../components/Neural';
+import { Connectome, DendriteField, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
-function Novelty({ d, showHistory }: { d: TodayData; showHistory: boolean }) {
-  return (
-    <div className="pt-4">
-      <div className="label flex justify-between gap-3 text-ink-3"><span>Novelty · today</span><span>{d.sources}</span></div>
-      <div className="mt-3.5 flex items-baseline gap-3.5">
-        <span className="font-mono text-[44px] leading-none tracking-[-.02em]">{d.novelty.toFixed(2)}</span>
-        <span className="font-mono text-xs leading-[1.3] text-ink-2">14-day median {d.median.toFixed(2)}<br />{d.note}</span>
-      </div>
-      <div className="relative mt-[18px] h-3.5">
-        <div className="absolute inset-x-0 top-1.5 h-px bg-line-2" />
-        <div className="absolute top-0.5 h-[9px] w-px bg-ink-4" style={{ left: `${d.median * 100}%` }} />
-        <NeuronMarker at={d.novelty} />
-      </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] leading-none text-ink-3"><span>repetition</span><span>novel</span></div>
-      {showHistory && d.history && (
-        <>
-          <div className="mt-3.5 flex h-[30px] items-end gap-1">
-            {d.history.map((v, i) => (
-              <div key={i} className={`flex-1 ${i === d.history!.length - 1 ? 'bg-violet' : 'bg-line-2'}`} style={{ height: `${v * 100}%` }} />
-            ))}
-          </div>
-          <div className="mt-1.5 flex justify-between font-mono text-[10px] leading-none text-ink-3"><span>−14 d</span><span>today</span></div>
-        </>
-      )}
-    </div>
-  );
-}
-
-export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpenFlag, onChallenge }: {
+export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, onOpenFlag, onChallenge }: {
   scenario: Scenario;
+  /** A ?day or ?data preview: everything below the location panel is sample data. */
+  preview: boolean;
+  novelty: NoveltyReading | null;
   /** Real F1 with enough data, else null and the sample F1 shows. */
   f1: Autopilot | null;
   f1Flag: Flag | null;
@@ -86,6 +63,7 @@ export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpen
       <div className="pt-5"><QuickLog store={habits} /></div>
       {flag?.live && statement}
       <LocationPanel s={stays} a={reading} />
+      {!preview && <Novelty n={novelty} loading={stays.loading} />}
 
       {/* Everything below comes from data/mock.ts, apart from F1's row in the raster once it is real. */}
       <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-3.5">
@@ -102,7 +80,7 @@ export function Today({ scenario, f1, f1Flag, stays, reading, challenges, onOpen
         </div>
       )}
 
-      <Novelty d={d} showHistory={scenario === 'flag'} />
+      {preview && <SampleNovelty d={d} showHistory={scenario === 'flag'} />}
 
       {flag && !flag.live && statement}
 

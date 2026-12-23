@@ -3,7 +3,8 @@ import type { Challenge, Scenario, Tab } from './types';
 import { flags } from './data/mock';
 import { useBackLayer } from './lib/backStack';
 import { load, save } from './lib/store';
-import { analyse, toFlag, toTrajectory } from './lib/autopilot';
+import { analyse, toFlag, toTrajectory, tokyoDay } from './lib/autopilot';
+import { novelty } from './lib/novelty';
 import { useStays } from './lib/useStays';
 import { SyncProvider, useSync } from './lib/useSync';
 import { TabBar } from './components/TabBar';
@@ -46,6 +47,8 @@ export default function App() {
   const f1 = reading?.enough && !dayParam && !thin ? reading : null;
   const f1Flag = useMemo(() => (f1 ? toFlag(f1) : null), [f1]);
   const f1Line = useMemo(() => (f1 && stays.at != null ? toTrajectory(stays.stays, stays.at) : null), [f1, stays.stays, stays.at]);
+  const today = tokyoDay(Date.now());
+  const fresh = useMemo(() => (stays.at != null ? novelty(stays.stays, stays.at, Date.now()) : null), [stays.stays, stays.at, today]);
   const flagOf = (id: number | null) => (id == null ? null : id === f1Flag?.id ? f1Flag : flags[id] ?? null);
 
   const flag = flagOf(flagId);
@@ -60,7 +63,7 @@ export default function App() {
   if (flag) {
     screen = <FlagDetail flag={flag} challenge={challenges[flag.id]} onBack={() => setFlagId(null)} onChallenge={() => setSheetFor(flag.id)} />;
   } else if (tab === 'today') {
-    screen = <Today scenario={scenario} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} onOpenFlag={setFlagId} onChallenge={setSheetFor} />;
+    screen = <Today scenario={scenario} preview={dayParam || thin} novelty={fresh} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} onOpenFlag={setFlagId} onChallenge={setSheetFor} />;
   } else if (tab === 'self') {
     screen = <SelfModel thin={thin} f1={f1Line} />;
   } else if (tab === 'habits') {

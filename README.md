@@ -40,6 +40,7 @@ src/
   lib/supabase.ts      sign-in client, loaded only when signing in or signed in
   lib/useStays.ts      session, the one read of akatsuki_visits_recent, offline copy
   lib/autopilot.ts     F1 from real stays (pure, tested)
+  lib/novelty.ts       novelty from real stays (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits, budget spends)
@@ -83,6 +84,13 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading and the sample F1 stays.
 - New places need 14 days of stays to compare with. They are listed, and don't change the strength.
 
+**Novelty.** The share of a day's recorded time spent somewhere you usually weren't at that hour (`src/lib/novelty.ts`). 0 is a day like the ones before, 1 is nothing like them. It uses location only.
+
+- Every 10 minutes from 06:00 to 24:00 (Tokyo), the place is compared with the same time, 30 minutes either way, on each of the 14 days before. Weekdays and weekends are compared together.
+- A day needs half of that time recorded (9 hours; for today, half of the time so far and at least 4 hours) and 5 earlier days with enough recordings. Otherwise it says "No reading" and its bar is a dashed box.
+- Time without a recording is left out, on both sides. A stay that was never closed counts for 12 hours at most.
+- All stops without a name count as one place, so a day at new unnamed places can read lower than it was.
+
 ## Sync
 
 Habits and Log entries sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
@@ -106,7 +114,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 
