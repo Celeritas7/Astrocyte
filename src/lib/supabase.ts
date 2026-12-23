@@ -20,8 +20,11 @@ export function getClient() {
 /** Where Google and the magic link return to: the app's own base path, exact case. */
 export const redirectTo = () => window.location.origin + import.meta.env.BASE_URL;
 
+/** A stored session, even if its token has expired. Supabase deletes it once it is refused. */
+export function hasSession() {
+  try { return !!localStorage.getItem(AUTH_KEY); } catch { return false; }
+}
 /** Is there a session to restore, or a sign-in coming back in the URL? */
 export function hasAuthTrace() {
-  try { if (localStorage.getItem(AUTH_KEY)) return true; } catch { /* storage blocked */ }
-  return /[#&](access_token|error_description)=/.test(window.location.hash);
+  return hasSession() || /[#&](access_token|error_description)=/.test(window.location.hash);
 }
