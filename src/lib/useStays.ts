@@ -4,7 +4,7 @@ import { AUTH_KEY, getClient, hasAuthTrace, hasSession, redirectTo } from './sup
 import { load, save } from './store';
 
 const CACHE = 'astrocyte.stays.v1';
-// Exactly these. akatsuki_visits and coordinates are never read.
+// Exactly these. No coordinates. Older stays are read by useDays.ts, through astrocyte_stays.
 const COLUMNS = 'since,until,dur,place_id,place_label,class,anchor_label,source_app';
 
 interface Cache { user: string; at: number; stays: Stay[] }

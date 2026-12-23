@@ -5,12 +5,14 @@ import { useBackLayer } from './lib/backStack';
 import { load, save } from './lib/store';
 import { analyse, toFlag, toTrajectory, tokyoDay } from './lib/autopilot';
 import { novelty } from './lib/novelty';
+import { useDays } from './lib/useDays';
 import { useStays } from './lib/useStays';
 import { SyncProvider, useSync } from './lib/useSync';
 import { TabBar } from './components/TabBar';
 import { ChallengeSheet } from './components/ChallengeSheet';
 import { SignIn } from './screens/SignIn';
 import { Today } from './screens/Today';
+import { LookBack } from './screens/LookBack';
 import { FlagDetail } from './screens/FlagDetail';
 import { SelfModel } from './screens/SelfModel';
 import { Habits } from './screens/Habits';
@@ -38,10 +40,12 @@ export default function App() {
   const [sheetFor, setSheetFor] = useState<number | null>(null);
   const [challenges, setChallenges] = useState<Record<number, Challenge>>(() => load('astrocyte.challenges', {}));
   useEffect(() => save('astrocyte.challenges', challenges), [challenges]);
-  useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId]);
+  const [looking, setLooking] = useState(false);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId, looking]);
 
   const stays = useStays();
   const sync = useSync(stays.userId);
+  const days = useDays(stays);
   // Real F1 stands in for the sample one only with enough days. The ?day / ?data previews stay pure sample.
   const reading = useMemo(() => (stays.account === 'in' && stays.stays.length && stays.at != null ? analyse(stays.stays, stays.at) : null), [stays.account, stays.stays, stays.at]);
   const f1 = reading?.enough && !dayParam && !thin ? reading : null;
@@ -53,7 +57,8 @@ export default function App() {
 
   const flag = flagOf(flagId);
   const sheetFlag = flagOf(sheetFor);
-  const goTab = (t: Tab) => { setFlagId(null); setTab(t); save('astrocyte.tab', t); };
+  const goTab = (t: Tab) => { setFlagId(null); setLooking(false); setTab(t); save('astrocyte.tab', t); };
+  useBackLayer(looking, () => setLooking(false));
   useBackLayer(flag != null, () => setFlagId(null));
   useBackLayer(sheetFlag != null, () => setSheetFor(null));
 
@@ -62,8 +67,10 @@ export default function App() {
   let screen: ReactNode;
   if (flag) {
     screen = <FlagDetail flag={flag} challenge={challenges[flag.id]} onBack={() => setFlagId(null)} onChallenge={() => setSheetFor(flag.id)} />;
+  } else if (looking) {
+    screen = <LookBack s={days} onBack={() => setLooking(false)} />;
   } else if (tab === 'today') {
-    screen = <Today scenario={scenario} preview={dayParam || thin} novelty={fresh} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} onOpenFlag={setFlagId} onChallenge={setSheetFor} />;
+    screen = <Today scenario={scenario} preview={dayParam || thin} novelty={fresh} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} onOpenFlag={setFlagId} onChallenge={setSheetFor} onLookBack={() => setLooking(true)} />;
   } else if (tab === 'self') {
     screen = <SelfModel thin={thin} f1={f1Line} />;
   } else if (tab === 'habits') {

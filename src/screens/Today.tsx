@@ -12,7 +12,7 @@ import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } 
 import { Connectome, DendriteField, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
-export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, onOpenFlag, onChallenge }: {
+export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, onOpenFlag, onChallenge, onLookBack }: {
   scenario: Scenario;
   /** A ?day or ?data preview: everything below the location panel is sample data. */
   preview: boolean;
@@ -25,6 +25,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
   challenges: Record<number, Challenge>;
   onOpenFlag: (id: number) => void;
   onChallenge: (id: number) => void;
+  onLookBack: () => void;
 }) {
   const d = todays[scenario];
   const flag = f1 ? f1Flag : d.flagId != null ? flags[d.flagId] : null;
@@ -63,7 +64,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       <div className="pt-5"><QuickLog store={habits} /></div>
       {flag?.live && statement}
       <LocationPanel s={stays} a={reading} />
-      {!preview && <Novelty n={novelty} loading={stays.loading} />}
+      {!preview && <Novelty n={novelty} loading={stays.loading} onLookBack={onLookBack} />}
 
       {/* Everything below comes from data/mock.ts, apart from F1's row in the raster once it is real. */}
       <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-3.5">

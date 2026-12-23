@@ -19,6 +19,7 @@ export const UNNAMED = 'unnamed stop';
 export const MIN_DAYS = 7;
 const MIN = 60_000;
 const DAY = 1440 * MIN;
+export const DAY_MS = DAY;
 const TOKYO = 9 * 60 * MIN; // Japan has no daylight saving
 const MIN_STAY = 5 * MIN;
 const MERGE_GAP = 30 * MIN; // the same place either side of a short gap is one stay
@@ -280,6 +281,9 @@ export function toFlag(a: Autopilot): Flag | null {
   };
 }
 
+/** Only what was known at `at`: later stays are dropped, a running stay is still open. */
+export const knownAt = (stays: Stay[], at: number) => stays.filter((s) => Date.parse(s.since) <= at).map((s) => (s.until && Date.parse(s.until) > at ? { ...s, until: null } : s));
+
 /** F1's own line on the Self-model: the same reading, repeated for each past day. */
 export function toTrajectory(stays: Stay[], now: number): Trajectory | null {
   const today = tokyoDay(now);
@@ -287,9 +291,7 @@ export function toTrajectory(stays: Stay[], now: number): Trajectory | null {
   for (let i = 29; i >= 0; i--) {
     const day = addDays(today, -i);
     const at = Math.min(now, startOf(day) + DAY - 1);
-    // Only what was known by then: later stays are dropped, a running stay is still open.
-    const known = stays.filter((s) => Date.parse(s.since) <= at).map((s) => (s.until && Date.parse(s.until) > at ? { ...s, until: null } : s));
-    const a = analyse(known, at);
+    const a = analyse(knownAt(stays, at), at);
     if (a.enough) series.push({ day, a });
   }
   const last = series[series.length - 1];

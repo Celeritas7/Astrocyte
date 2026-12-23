@@ -8,7 +8,7 @@ const FROM = 6 * HOUR; // 06:00–24:00, so nights at home don't pull every day 
 const STEP = 10; // minutes
 const STEPS = (24 * HOUR - FROM) / STEP;
 const NEAR = 30 / STEP; // the same place up to 30 minutes earlier or later counts as the same
-const OPEN_MAX = 12 * HOUR * MIN; // a stay that was never closed: the phone may have gone quiet
+export const OPEN_MAX = 12 * HOUR * MIN; // a stay that was never closed: the phone may have gone quiet
 export const BACK = 14;
 export const MIN_BASE = 5;
 /** At least half the day has to be recorded, and never less than this much of it. */
@@ -36,13 +36,11 @@ export interface Novelty {
   last: DayNovelty | null;
 }
 
-/** `readAt` is when the stays were read, `now` decides which day is today. */
-export function novelty(stays: Stay[], readAt: number, now: number): Novelty {
-  const today = tokyoDay(now);
-  const first = addDays(today, 1 - 2 * BACK);
+/** Reads any day from `from` to `to`, each against the 14 days before it. */
+export function dayReader(stays: Stay[], readAt: number, now: number, from: string, to: string): (day: string) => DayNovelty {
   // Per day, the place at each 10-minute step, or null where nothing was recorded. Unnamed stops share one key.
   const places = new Map<string, (string | null)[]>();
-  for (let i = 0; i < 2 * BACK; i++) places.set(addDays(first, i), Array(STEPS).fill(null));
+  for (let d = addDays(from, -BACK); d <= to; d = addDays(d, 1)) places.set(d, Array(STEPS).fill(null));
   for (const v of toVisits(stays, readAt)) {
     const end = Math.min(v.end, readAt, v.open ? v.start + OPEN_MAX : Infinity);
     for (let d = tokyoDay(v.start); startOf(d) < end; d = addDays(d, 1)) {
@@ -62,7 +60,7 @@ export function novelty(stays: Stay[], readAt: number, now: number): Novelty {
   };
   const enough = (d: string) => recordedOf(d) >= neededOf(d);
 
-  const read = (day: string): DayNovelty => {
+  return (day) => {
     const out = { day, label: dayLabel(day), recorded: recordedOf(day), needed: neededOf(day) };
     const base = Array.from({ length: BACK }, (_, i) => addDays(day, i - BACK)).filter((d) => places.has(d) && enough(d)).map((d) => places.get(d)!);
     const none = (why: DayNovelty['why']) => ({ ...out, base: base.length, value: null, why });
@@ -83,6 +81,12 @@ export function novelty(stays: Stay[], readAt: number, now: number): Novelty {
     return n ? { ...out, base: base.length, value: Math.round((sum / n) * 100) / 100, why: null } : none('comparison');
   };
 
+}
+
+/** `readAt` is when the stays were read, `now` decides which day is today. */
+export function novelty(stays: Stay[], readAt: number, now: number): Novelty {
+  const today = tokyoDay(now);
+  const read = dayReader(stays, readAt, now, addDays(today, 1 - BACK), today);
   const days = Array.from({ length: BACK }, (_, i) => read(addDays(today, i - BACK + 1)));
   const earlier = days.slice(0, -1).filter((d) => d.value != null);
   const v = earlier.map((d) => d.value!).sort((a, b) => a - b);
@@ -94,7 +98,7 @@ export function novelty(stays: Stay[], readAt: number, now: number): Novelty {
   };
 }
 
-const duration = (m: number) => (m < HOUR ? `${m} min` : `${Math.floor(m / HOUR)} h${m % HOUR ? ` ${m % HOUR} min` : ''}`);
+export const duration = (m: number) => (m < HOUR ? `${m} min` : `${Math.floor(m / HOUR)} h${m % HOUR ? ` ${m % HOUR} min` : ''}`);
 /** Why today has no reading. */
 export const whyNot = (d: DayNovelty) => (d.why === 'recordings'
   ? `${d.recorded ? duration(d.recorded) : 'Nothing'} recorded since 06:00. A reading needs ${duration(d.needed)}.`

@@ -41,6 +41,8 @@ src/
   lib/useStays.ts      session, the one read of akatsuki_visits_recent, offline copy
   lib/autopilot.ts     F1 from real stays (pure, tested)
   lib/novelty.ts       novelty from real stays (pure, tested)
+  lib/days.ts          one summary per day, first visits, months (pure, tested)
+  lib/daysSync.ts      the one-time backfill and later saves (tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits, budget spends)
@@ -72,7 +74,7 @@ Every motion effect is driven by data. Raster density shows pattern strength, ed
 
 ## Real data
 
-**Stays.** The app opens on a sign-in screen until you sign in with the same account as Akatsuki (Google or an emailed link). A stored session opens the app directly, offline too. The screen is a barrier in the interface: habits and logs in this browser's storage are not encrypted by it. The app reads only the view `akatsuki_visits_recent`: 30 days, no coordinates. The last read is kept in `astrocyte.stays.v1` for offline use and removed on sign-out. Signing out here does not sign the other apps out. Signed out, the app makes no request to Supabase.
+**Stays.** The app opens on a sign-in screen until you sign in with the same account as Akatsuki (Google or an emailed link). A stored session opens the app directly, offline too. The screen is a barrier in the interface: habits and logs in this browser's storage are not encrypted by it. The app reads stays only through two views without coordinates: `akatsuki_visits_recent` (30 days), and `astrocyte_stays` for the daily summaries below. The last read is kept in `astrocyte.stays.v1` for offline use and removed on sign-out. Signing out here does not sign the other apps out. Signed out, the app makes no request to Supabase.
 
 Supabase → Authentication → URL Configuration → Redirect URLs needs `https://celeritas7.github.io/Astrocyte/` (add `http://localhost:5173/Astrocyte/` for local work). The path is case-sensitive.
 
@@ -90,6 +92,13 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - A day needs half of that time recorded (9 hours; for today, half of the time so far and at least 4 hours) and 5 earlier days with enough recordings. Otherwise it says "No reading" and its bar is a dashed box.
 - Time without a recording is left out, on both sides. A stay that was never closed counts for 12 hours at most.
 - All stops without a name count as one place, so a day at new unnamed places can read lower than it was.
+
+**Longer place memory.** Today → Look back by month. One summary per Tokyo day in `astrocyte_days`: minutes recorded, novelty, F1's strength and claim, and minutes at each named place. No coordinates. Run `sql/astrocyte_days_R2.sql` once in Supabase → SQL Editor; until then only the last days are shown and nothing is saved.
+
+- The first time, the app reads all of your own stays through `astrocyte_stays` and saves a summary for every day since the oldest one. After that it reads only recent stays.
+- After each read of the stays it checks the last 30 finished days again, because a phone can deliver recordings late. A recorded day is never replaced by an empty one, so a summary stays even if the stays behind it are deleted.
+- A first visit is a named place that is not in any earlier summary, by id or by name. Counted after 14 days of records.
+- The last copy is kept in `astrocyte.days.v1` for offline use and removed on sign-out.
 
 ## Sync
 
@@ -114,7 +123,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

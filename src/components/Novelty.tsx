@@ -47,7 +47,7 @@ export function SampleNovelty({ d, showHistory }: { d: TodayData; showHistory: b
 }
 
 /** From the user's own stays. */
-export function Novelty({ n, loading }: { n: Reading | null; loading: boolean }) {
+export function Novelty({ n, loading, onLookBack }: { n: Reading | null; loading: boolean; onLookBack: () => void }) {
   const t = n?.today;
   return (
     <section aria-label="Novelty" className="mt-6 border-t border-line pt-3.5">
@@ -69,6 +69,7 @@ export function Novelty({ n, loading }: { n: Reading | null; loading: boolean })
       )}
       {n && <Bars values={n.days.map((d) => d.value)} label={n.days.map((d) => `${d.label}: ${d.value == null ? 'no reading' : d.value.toFixed(2)}`).join(', ')} />}
       {t?.value != null && <p className="mt-3 text-[13px] leading-[1.45] text-ink-3">Share of your recorded time since 06:00 spent somewhere you usually weren't at that hour. All unnamed stops count as one place.</p>}
+      <button type="button" onClick={onLookBack} className="mt-3 flex h-11 w-full items-center justify-between border border-line-2 px-4 text-[13px] font-medium">Look back by month<span aria-hidden="true" className="font-mono text-ink-3">›</span></button>
     </section>
   );
 }
