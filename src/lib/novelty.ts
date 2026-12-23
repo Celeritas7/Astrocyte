@@ -42,7 +42,7 @@ export function dayReader(stays: Stay[], readAt: number, now: number, from: stri
   const places = new Map<string, (string | null)[]>();
   for (let d = addDays(from, -BACK); d <= to; d = addDays(d, 1)) places.set(d, Array(STEPS).fill(null));
   for (const v of toVisits(stays, readAt)) {
-    const end = Math.min(v.end, readAt, v.open ? v.start + OPEN_MAX : Infinity);
+    const end = Math.min(v.end, readAt, v.open ? v.from + OPEN_MAX : Infinity);
     for (let d = tokyoDay(v.start); startOf(d) < end; d = addDays(d, 1)) {
       const row = places.get(d);
       if (!row) continue;

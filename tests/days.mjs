@@ -44,7 +44,7 @@ await test('first-visit place: on its first day only, and only after 14 days of 
   assert.equal(D.firstVisits([]).size, 0);
 });
 await test('one-time backfill starts at the oldest stay and stops at yesterday', async () => {
-  const s = server(same(FRI, 75)); const out = await D.syncDays(s, night);
+  const s = server(same(FRI, 75)); const { days: out } = await D.syncDays(s, night);
   assert.deepEqual(s.asked, [null]); assert.equal(out.length, 74); assert.equal(out[0].day, addDays(FRI, -74)); assert.equal(out.at(-1).day, THU);
   await D.syncDays(s, night); assert.equal(s.sent, 74, 'nothing is sent twice');
   assert.equal(s.asked[1], jst(addDays(THU, -29 - 31), '0:00'), 'afterwards only recent stays are read');
@@ -59,7 +59,7 @@ await test('a backfilled day equals the same day saved later on', async () => {
 });
 await test('an interrupted backfill, or weeks away, continues where it stopped', async () => {
   const s = server(same(FRI, 120)); s.limit = 20; await assert.rejects(D.syncDays(s, night)); assert.equal(s.rows.size, 20);
-  s.limit = Infinity; assert.equal((await D.syncDays(s, night)).length, 119);
+  s.limit = Infinity; assert.equal((await D.syncDays(s, night)).days.length, 119);
 });
 await test('recordings that arrive late fill the gap; memory is never emptied', async () => {
   const full = same(FRI, 60), s = server(without(full, '2026-11-12')); await D.syncDays(s, night);
@@ -68,7 +68,7 @@ await test('recordings that arrive late fill the gap; memory is never emptied', 
   s.all = without(full, '2026-11-12'); await D.syncDays(s, night); assert.equal(s.rows.get('2026-11-12').novelty, 0);
 });
 await test('no stays, or offline: nothing is written', async () => {
-  const s = server([]); assert.deepEqual(await D.syncDays(s, night), []); assert.equal(s.sent, 0);
+  const s = server([]); assert.deepEqual((await D.syncDays(s, night)).days, []); assert.equal(s.sent, 0);
   s.down = true; await assert.rejects(D.syncDays(s, night));
 });
 await test('months: Monday first, places by days then time', () => {
@@ -76,4 +76,21 @@ await test('months: Monday first, places by days then time', () => {
   assert.equal(D.addMonths('2026-12', 1), '2027-01'); assert.equal(D.addMonths('2026-01', -1), '2025-12');
   const t = D.topPlaces(D.summarise(days(FRI, 14, () => ({})), addDays(FRI, -13), FRI, night));
   assert.deepEqual(t.map((p) => [p.name, p.days]), [['Home', 14], ['Office', 10], ['Corner shop', 10]]);
+});
+await test('one-time recompute: overwrites each saved day, doubles none, lists what changed', async () => {
+  const CUT = '2026-11-12', full = [...same(FRI, 60).map((x) => ({ ...x, device: 'a' })), { ...stay(CUT, '20:00', '20:06', 'cafe'), device: 'b' }];
+  const s = server(full); await D.syncDays(s, night);
+  const right = new Map(structuredClone([...s.rows]));
+  // As the old version saved it: the evening after the short stay is missing.
+  const old = s.rows.get(CUT); s.rows.set(CUT, { ...old, recorded: old.recorded - 230, novelty: 0.09 }); s.sent = 0;
+  const r = await D.syncDays(s, night, true);
+  assert.deepEqual(r.changed.map((c) => [c.day, c.after.recorded - c.before.recorded, c.before.novelty]), [[CUT, 230, 0.09]]);
+  assert.equal(s.sent, 59, 'every saved day is written once'); assert.equal(s.rows.size, 59); assert.equal(r.days.length, 59);
+  assert.deepEqual(new Map(s.rows), right);
+  assert.deepEqual((await D.syncDays(s, night, true)).changed, [], 'a second run changes nothing');
+});
+await test('recompute: a recorded day whose stays are gone is kept', async () => {
+  const full = same(FRI, 60), s = server(full); await D.syncDays(s, night);
+  s.all = without(full, '2026-10-20'); await D.syncDays(s, night, true); assert.ok(s.rows.get('2026-10-20').recorded > 0);
+  s.all = []; assert.equal((await D.syncDays(s, night, true)).days.length, 59);
 });

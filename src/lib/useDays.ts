@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addDays, tokyoDay, type Stay } from './autopilot';
 import { summarise, type DaySummary } from './days';
-import { syncDays, type DaysRemote } from './daysSync';
+import { RULES, syncDays, type Change, type DaysRemote } from './daysSync';
 import { load, save } from './store';
 import { getClient } from './supabase';
 import type { StaysState } from './useStays';
 
 const CACHE = 'astrocyte.days.v1';
+/** Which rules the saved days were last worked out with, and what that changed. */
+const DONE = 'astrocyte.days.rules';
+interface Done { user: string; rules: number; changed: Change[] }
 interface Cache { user: string; days: DaySummary[] }
 export type DaysStatus = 'loading' | 'saved' | 'failed' | 'setup';
-export interface DaysState { days: DaySummary[]; status: DaysStatus }
+export interface DaysState { days: DaySummary[]; status: DaysStatus; /** Days the last recompute changed, until dismissed. */ changed: Change[]; dismiss: () => void }
 
 const PAGE = 1000;
 async function remoteFor(user: string): Promise<DaysRemote> {
@@ -27,7 +30,7 @@ async function remoteFor(user: string): Promise<DaysRemote> {
     saved: () => all<DaySummary>((a, b) => sb.from('astrocyte_days').select('day,recorded,novelty,f1,claim,places').eq('user_id', user).order('day').range(a, b)),
     // The view has no coordinates in it.
     stays: (since) => all<Stay>((a, b) => {
-      const q = sb.from('astrocyte_stays').select('since,until,place_id,place_label,class,anchor_label,source_app');
+      const q = sb.from('astrocyte_stays').select('device,since,until,place_id,place_label,class,anchor_label,source_app');
       return (since ? q.gte('since', since) : q).order('since').order('device').range(a, b);
     }),
     save: async (days) => {
@@ -41,12 +44,13 @@ async function remoteFor(user: string): Promise<DaysRemote> {
 export function useDays(s: StaysState): DaysState {
   const [cache, setCache] = useState<Cache | null>(() => load<Cache | null>(CACHE, null));
   const [status, setStatus] = useState<DaysStatus>('loading');
+  const [done, setDone] = useState<Done | null>(() => load<Done | null>(DONE, null));
   const { account, userId, at, stays } = s;
 
   useEffect(() => {
     if (account !== 'out') return;
-    try { localStorage.removeItem(CACHE); } catch { /* storage blocked */ }
-    setCache(null); setStatus('loading');
+    try { localStorage.removeItem(CACHE); localStorage.removeItem(DONE); } catch { /* storage blocked */ }
+    setCache(null); setDone(null); setStatus('loading');
   }, [account]);
 
   // After each good read of the stays.
@@ -56,9 +60,16 @@ export function useDays(s: StaysState): DaysState {
     (async () => {
       try {
         const remote = await remoteFor(userId);
-        const round = () => syncDays(remote, Date.now());
+        const round = async () => {
+          const was = load<Done | null>(DONE, null);
+          const again = was?.user !== userId || was.rules !== RULES;
+          const r = await syncDays(remote, Date.now(), again);
+          if (again) save(DONE, { user: userId, rules: RULES, changed: r.changed });
+          return r.days;
+        };
         const days = await (navigator.locks ? navigator.locks.request(CACHE, round) : round());
         if (!on) return;
+        setDone(load<Done | null>(DONE, null));
         const next = { user: userId, days };
         save(CACHE, next); setCache(next); setStatus('saved');
       } catch (e) {
@@ -77,5 +88,6 @@ export function useDays(s: StaysState): DaysState {
     if (at != null && stays.length) for (const d of summarise(stays, addDays(today, -13), today, at)) if (d.day === today || !all.has(d.day)) all.set(d.day, d);
     return [...all.values()].sort((a, b) => (a.day < b.day ? -1 : 1));
   }, [cache, userId, stays, at, today]);
-  return { days, status };
+  const dismiss = () => { if (!done) return; const next = { ...done, changed: [] }; save(DONE, next); setDone(next); };
+  return { days, status, changed: done && (!userId || done.user === userId) ? done.changed : [], dismiss };
 }

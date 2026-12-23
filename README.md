@@ -86,6 +86,8 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading and the sample F1 stays.
 - New places need 14 days of stays to compare with. They are listed, and don't change the strength.
 
+**Two devices.** Where stays overlap, the place that started last counts. When it ends first, the longer stay goes on.
+
 **Novelty.** The share of a day's recorded time spent somewhere you usually weren't at that hour (`src/lib/novelty.ts`). 0 is a day like the ones before, 1 is nothing like them. It uses location only.
 
 - Every 10 minutes from 06:00 to 24:00 (Tokyo), the place is compared with the same time, 30 minutes either way, on each of the 14 days before. Weekdays and weekends are compared together.
@@ -97,6 +99,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 
 - The first time, the app reads all of your own stays through `astrocyte_stays` and saves a summary for every day since the oldest one. After that it reads only recent stays.
 - After each read of the stays it checks the last 30 finished days again, because a phone can deliver recordings late. A recorded day is never replaced by an empty one, so a summary stays even if the stays behind it are deleted.
+- When a fix changes how days are measured, every saved day is worked out again and overwritten, once per browser (`RULES` in `src/lib/daysSync.ts`). Look back lists the days whose numbers changed until you hide the list.
 - A first visit is a named place that is not in any earlier summary, by id or by name. Counted after 14 days of records.
 - The last copy is kept in `astrocyte.days.v1` for offline use and removed on sign-out.
 
