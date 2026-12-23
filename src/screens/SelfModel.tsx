@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import { thinTrajectories, trajectories } from '../data/mock';
 import type { Trajectory } from '../types';
-import { valueAt } from '../lib/chart';
+import { THRESHOLD, valueAt } from '../lib/chart';
 import { SampleTag, Screen } from '../components/ui';
 import { Connectome, DendriteField } from '../components/Neural';
 import { DotsChart, EmptyChart, TrajectoryChart } from '../components/Trajectory';
@@ -57,12 +57,13 @@ function Row({ t, scrub, onScrub }: { t: Trajectory; scrub: number | null; onScr
   );
 }
 
-export function SelfModel({ thin }: { thin: boolean }) {
-  const set = thin ? thinTrajectories : trajectories;
+export function SelfModel({ thin, f1 }: { thin: boolean; f1: Trajectory | null }) {
+  const sample = thin ? thinTrajectories : trajectories;
+  const set = f1 ? [f1, ...sample.slice(1)] : sample;
   const [scrub, setScrub] = useState<number | null>(null);
   const label = scrub == null
     ? (thin ? 'Day 9 of use' : 'Drag to read')
-    : `F1 −${Math.round((1 - scrub) * 27)}D · F4 −${Math.round((1 - scrub) * 17)}MO`;
+    : `F1 −${Math.round((1 - scrub) * (set[0].points.length - 1))}D · F4 −${Math.round((1 - scrub) * 17)}MO`;
 
   return (
     <Screen wide>
@@ -75,7 +76,7 @@ export function SelfModel({ thin }: { thin: boolean }) {
       </div>
 
       <div className="mt-3 md:flex md:items-center md:gap-5">
-        <div className="md:w-[300px]"><Connectome values={set.map((t) => t.now)} firing={thin ? null : 0} mode={thin ? 'thin' : 'live'} /></div>
+        <div className="md:w-[300px]"><Connectome values={set.map((t) => t.now)} firing={thin || (f1 && f1.now! < THRESHOLD) ? null : 0} mode={thin ? 'thin' : 'live'} /></div>
         <p className="mt-2 font-mono text-[10px] leading-[1.4] text-ink-3 md:mt-0">
           {thin ? 'No edges yet · co-movement needs two estimable dimensions' : 'Edges = 90 d co-movement · band 80% interval · dashed = 0.60 threshold'}
         </p>

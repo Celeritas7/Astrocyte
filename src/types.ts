@@ -49,7 +49,7 @@ export interface Trajectory {
   markIndex?: number;
 }
 
-export interface RouteDay { day: string; time: string | null; gapAfter?: number }
+export interface RouteDay { day: string; time: string | null; gapAfter?: number; note?: string }
 
 export type Evidence =
   | { kind: 'route'; title: string; range: string; stops: string[]; days: RouteDay[] }
@@ -61,6 +61,8 @@ export interface Flag {
   id: number;
   dim: Dim;
   dimName: string;
+  /** Computed from the user's own data, not from data/mock.ts. */
+  live?: boolean;
   status: 'open' | 'withdrawn' | 'upheld';
   statusLabel: string;
   claim: string;
@@ -73,7 +75,7 @@ export interface Flag {
   asks?: string;
   challenge?: Challenge;
   verdict?: string;
-  history: {
+  history?: {
     title: string;
     tally: { right: number; wrong: number; open: number };
     outcomes: Outcome[];

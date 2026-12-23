@@ -30,7 +30,7 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Flag; onClos
       <div ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()}
         className="mx-auto w-full max-w-[480px] border-t border-line-2 bg-panel px-5 pt-[18px] outline-none pb-[max(env(safe-area-inset-bottom),28px)]">
         <div className="label flex justify-between gap-3">
-          <span className="text-amber">Challenge · {flag.dim} #{flag.id}</span>
+          <span className="text-amber">Challenge · {flag.dim}{flag.live ? '' : ` #${flag.id}`}</span>
           <span className="text-ink-3">Kept on record either way</span>
         </div>
         <p className="mt-3.5 text-[13px] leading-[1.45] text-ink-2">“{flag.claim}” · confidence {flag.confidence.toFixed(2)}</p>
@@ -57,8 +57,10 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Flag; onClos
         ) : (
           <>
             <p className="mt-4 text-sm leading-[1.45] text-pretty">
-              Logged {sent}. The flag is now <span className="text-amber">contested</span>. A verdict follows within 24 h.
-              Challenge and verdict both stay in the record, whichever way it goes.
+              Logged {sent}. The flag is now <span className="text-amber">contested</span>.{' '}
+              {flag.live
+                ? 'Your challenge stays on this device, next to the reading.'
+                : 'A verdict follows within 24 h. Challenge and verdict both stay in the record, whichever way it goes.'}
             </p>
             <button type="button" onClick={onClose} className="mt-4 h-12 w-full border border-line-2 text-sm font-medium text-ink-2">Close</button>
           </>

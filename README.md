@@ -8,7 +8,7 @@ Stack: Vite + React 18 + TypeScript + Tailwind v4, installable as a PWA. Android
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/astrocyte/
+npm run dev        # http://localhost:5173/Astrocyte/
 npm run typecheck  # optional
 ```
 
@@ -22,9 +22,9 @@ Preview switches (phase 1 only):
 | `?data=thin` | Self-model on day 9 (thin data) |
 | `?flag=27` | Opens the F3 flag the user challenged and won |
 
-## Deploy to GitHub Pages (celeritas7.github.io/astrocyte)
+## Deploy to GitHub Pages (celeritas7.github.io/Astrocyte/, capital A)
 
-1. Create a repo named **astrocyte** under `celeritas7` and push this folder to `main`.
+1. Create a repo named **Astrocyte** under `celeritas7` and push this folder to `main`.
 2. In the repo, go to **Settings → Pages → Source** and choose **GitHub Actions**.
 3. Each push to `main` runs `.github/workflows/deploy.yml`, which builds and publishes the site.
 4. On a phone, open the URL and use **Add to Home Screen**. It then runs full-screen and works offline.
@@ -36,7 +36,11 @@ If you rename the repo, change `base`, `start_url` and `scope` in `vite.config.t
 ```
 src/
   App.tsx              tab state, flag routing, challenge sheet
-  data/mock.ts         ALL phase-1 data (replace with Supabase in phase 2)
+  data/mock.ts         sample data for everything not listed under "Real data"
+  lib/supabase.ts      sign-in client, loaded only when signing in or signed in
+  lib/useStays.ts      session, the one read of akatsuki_visits_recent, offline copy
+  lib/autopilot.ts     F1 from real stays (pure, tested)
+  lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits, budget spends)
   components/          ui primitives, neural motifs, trajectory charts, tab bar, challenge sheet
@@ -60,10 +64,23 @@ Every motion effect is driven by data. Raster density shows pattern strength, ed
 ## Phases
 
 1. **Phase 1 (this):** app shell, all six screens on mock data, PWA on GitHub Pages.
-2. **Phase 2: Supabase.** Add `@supabase/supabase-js` and copy `.env.example` to `.env.local`. Add auth for a single user (magic link). Tables `log_entries`, `challenges`, `habit_days`, `budget_spends`, with the Log screen writing real rows first. Replace `lib/store.ts` calls and `data/mock.ts` reads.
+2. **Phase 2: Supabase.** Sign-in and reading stays are done (see below). Still local: log entries, challenges, habits, budget.
 3. **Phase 3: Judgements.** Read location, mood, weather and health from the shared data layer. Compute F1–F5 strengths, confidence and evidence (e.g. a Supabase Edge Function on a schedule). Write flags and verdicts. Calculate the track record from resolved flags.
 4. **Phase 4: Android.** Run `npm i @capacitor/core @capacitor/cli @capacitor/android`, then `npx cap init astrocyte <app.id>` and `npx cap add android`. Native location and health permissions come in here.
 
+
+## Real data
+
+**Stays.** Sign in at the bottom of Today with the same account as Akatsuki (Google or an emailed link). The app reads only the view `akatsuki_visits_recent`: 30 days, no coordinates. The last read is kept in `astrocyte.stays.v1` for offline use and removed on sign-out. Signing out here does not sign the other apps out. Signed out, the app makes no request to Supabase.
+
+Supabase → Authentication → URL Configuration → Redirect URLs needs `https://celeritas7.github.io/Astrocyte/` (add `http://localhost:5173/Astrocyte/` for local work). The path is case-sensitive.
+
+**F1 Autopilot** (`src/lib/autopilot.ts`), all in Asia/Tokyo:
+
+- Same route: the same stops between the same two places, leaving within ±20 minutes, on the last 7 weekdays. Strength is 0.15 per day, so the 4th day reaches the 0.60 threshold.
+- Same place: arriving at one place (not home, office or transit) in the same window on more than half of the days. Strength is that share. The stronger of the two is F1.
+- Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading and the sample F1 stays.
+- New places need 14 days of stays to compare with. They are listed, and don't change the strength.
 
 ## Personal habits and printable sheets
 
@@ -72,11 +89,12 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Import setup or backup JSON without overwriting matching habit IDs; app/team labels are editable locally. Print inclusion choices are preserved when importing.
 - Add making or breaking habits; edit their issue, trigger, action, suggestion and printable alias.
 - Record dated outcomes, optional notes, and the office habit's early-stop/work-needed response. Select a past date or history entry to correct it. Blank dates are unreported.
+- One tap on Today or Habits logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
 - Preview a blank monthly sheet or include recorded check-ins, then use **Print / Save as PDF**. App/team names and the real habit name are excluded by default. Personal notes are excluded separately. Issue/action text is included by default; turn off details if it contains private wording.
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. There is no cloud sync; export a JSON backup before changing browsers or clearing data. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 
