@@ -157,6 +157,9 @@ export function runs(h: Habit, now: string, min = 5): Run[] {
 export const isCurrent = (r: Run, now: string) => r.to >= shift(now, -1);
 const short = (day: string, month = true) => { const [y,m,d] = day.split('-').map(Number); return new Date(y, m-1, d, 12).toLocaleDateString('en-GB', month ? { day: 'numeric', month: 'short' } : { day: 'numeric' }); };
 export const runLine = (h: Habit, r: Run) => `${h.name} logged ${r.days} days in a row · ${short(r.from, r.from.slice(0,7) !== r.to.slice(0,7))}–${short(r.to)}`;
-export const isUntouchedStarter = (h: Habit) => h.name === initial.habits[0].name && !Object.keys(h.entries).length && !h.plan?.start;
+// The last two are what "+ Make" and "+ Break" used to save before a name was typed.
+const PLACEHOLDERS = [initial.habits[0].name, 'New habit to build', 'New habit to break', ''];
+/** Never named and never logged: kept in Habits, left out of the one-tap list. */
+export const isUnnamed = (h: Habit) => PLACEHOLDERS.includes(h.name.trim()) && !Object.values(h.entries).some(e => e.status || e.early || e.note || e.events?.length);
 export const eventTime = (e: HabitEvent) => new Date(e.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const eventText = (e: HabitEvent) => [eventTime(e), e.kind === 'craving' ? 'craving' : 'did it', e.outcome && (e.outcome === 'held' ? 'held off' : 'gave in'), e.note].filter(Boolean).join(' · ');

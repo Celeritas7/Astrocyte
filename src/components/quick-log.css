@@ -1,11 +1,11 @@
 /* .quick-log is doubled so these win over the lighter .habit-page button and p styles. */
 .quick-log { color: var(--color-ink-1); background: var(--color-bg); }
 .quick-log.quick-log .ql-head { display: flex; justify-content: space-between; color: var(--color-ink-3); }
-.quick-log.quick-log ul { margin-top: 10px; display: flex; flex-direction: column; gap: 16px; }
+.quick-log.quick-log ul { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
 .quick-log.quick-log button { border-radius: 0; background: transparent; color: var(--color-ink-1); border: 1px solid var(--color-line-2); min-height: 44px; font-size: 13px; }
 .quick-log.quick-log button:disabled { opacity: .5; }
 .quick-log.quick-log .ql-main { display: flex; }
-.quick-log.quick-log .ql-tap { flex: 1; min-width: 0; min-height: 60px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border-color: var(--color-violet); background: var(--color-panel); }
+.quick-log.quick-log .ql-tap { flex: 1; min-width: 0; min-height: 50px; padding: 6px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border-color: var(--color-violet); background: var(--color-panel); }
 .quick-log.quick-log .ql-tap:active { background: var(--color-line-2); }
 .quick-log.quick-log .ql-name { font-size: 16px; line-height: 1.25; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .quick-log.quick-log .ql-verb { flex: none; text-align: right; color: var(--color-violet-ink); letter-spacing: .04em; line-height: 1.4; }
@@ -19,7 +19,7 @@
 .quick-log.quick-log .ql-pair button[aria-pressed=true] { border-color: var(--color-amber); color: var(--color-amber); }
 .quick-log.quick-log input { height: 44px; width: 100%; padding: 0 12px; font-size: 16px; color: var(--color-ink-1); background: transparent; border: 1px solid var(--color-line-2); }
 .quick-log.quick-log .ql-remove { align-self: flex-start; border: 0; padding: 0; color: var(--color-ink-2); }
-.quick-log.quick-log .ql-stats { margin-top: 8px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.quick-log.quick-log .ql-stats { margin-top: 6px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 .quick-log.quick-log p { margin: 0; }
 .quick-log.quick-log .ql-line { font: 11px/1.45 var(--font-mono); color: var(--color-ink-2); }
 .quick-log.quick-log .ql-run { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--color-ink-1); }
@@ -32,3 +32,4 @@
 .quick-log.quick-log .ql-strip .ql-logged { border-style: dashed; }
 .habit-page .quick-log { margin: 20px 0; padding: 16px; border: 1px solid var(--color-line-2); }
 .quick-log.quick-log .ql-strip .ql-missed { border-color: var(--color-ink-3); color: var(--color-ink-1); }
+.quick-log.quick-log .ql-rest { margin-top: 12px; color: var(--color-ink-3); }

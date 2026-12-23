@@ -40,7 +40,11 @@ assert.ok(!document.querySelector('.habit-paper').textContent.includes('Astrocyt
 await click('Close preview');
 const toggle=[...document.querySelectorAll('label')].find(e=>e.textContent==='Include app label').querySelector('input');await act(()=>toggle.click());
 await click('Preview printable sheet');assert.ok(document.querySelector('.habit-paper').textContent.includes('Astrocyte'));await click('Close preview');
-await click('+ Break a habit');await click('Lapse');let data=JSON.parse(localStorage.getItem('astrocyte.habits.v1'));assert.equal(data.habits.length,2);assert.ok(Object.values(data.habits[1].entries).some(e=>e.status==='Lapse'));
+await click('+ Break a habit');
+assert.equal(JSON.parse(localStorage.getItem('astrocyte.habits.v1')).habits.length,1,'nothing is saved before it has a name');
+const nameField=[...document.querySelectorAll('label')].find(e=>e.textContent==='Name the habit to break').querySelector('input');
+await act(()=>{Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value').set.call(nameField,'Sweets');nameField.dispatchEvent(new Event('input',{bubbles:true}));});
+await click('Save habit');await click('Lapse');let data=JSON.parse(localStorage.getItem('astrocyte.habits.v1'));assert.equal(data.habits.length,2);assert.ok(Object.values(data.habits[1].entries).some(e=>e.status==='Lapse'));
 await act(()=>root.unmount());const second=createRoot(document.getElementById('root'));await act(()=>second.render(React.createElement(Habits)));assert.ok(document.querySelector('button.selected').textContent.includes('Full'));await act(()=>second.unmount());
 assert.throws(()=>parseHabits({habits:[{id:'invalid'}]}));
 const third=createRoot(document.getElementById('root'));await act(()=>third.render(React.createElement(Habits)));

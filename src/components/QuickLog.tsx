@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
-import { addEvent, dayKey, editEvent, eventText, eventTime, isCurrent, newEvent, removeEvent, runLine, runs, stats, today, type Habit, type HabitStore, type Mark, type Stats } from '../lib/habits';
+import { addEvent, dayKey, editEvent, eventText, eventTime, isCurrent, isUnnamed, newEvent, removeEvent, runLine, runs, stats, today, type Habit, type HabitStore, type Mark, type Stats } from '../lib/habits';
 import './quick-log.css';
 
 const WORDS: Record<Mark, string> = { done: 'done', part: 'partial', neutral: 'rest or not applicable', lapse: 'gave in', missed: 'missed', logged: 'logged', none: 'nothing logged' };
 const letter = (day: string) => 'SMTWTFS'[new Date(`${day}T12:00:00`).getDay()];
 
 function streak(h: Habit, s: Stats) {
-  if (s.current == null) return 'No record yet';
-  const d = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
-  if (h.kind === 'making') return `${d(s.current)} in a row · best ${s.best}`;
-  return `${d(s.current)} since ${s.sinceLapse ? 'last time' : 'first record'} · best ${s.best} · ${s.heldOff} held off`;
+  if (h.kind === 'making') return `${s.current} d in a row · best ${s.best}`;
+  return `${s.current} d since${s.sinceLapse ? '' : ' first record'} · best ${s.best} · ${s.heldOff} held off`;
 }
 
 function Row({ h, store, history }: { h: Habit; store: HabitStore; history: boolean }) {
@@ -69,25 +67,28 @@ function Row({ h, store, history }: { h: Habit; store: HabitStore; history: bool
           )}
         </div>
       )}
-      <div className="ql-stats">
+      {s.current != null && <div className="ql-stats">
         <div className="ql-strip" role="img" aria-label={`Last 7 days: ${s.week.map(w => `${w.day} ${WORDS[w.mark]}`).join(', ')}`}>
           {s.week.map(w => <span key={w.day} className={`ql-${w.mark}`}>{letter(w.day)}</span>)}
         </div>
         <span className="ql-line">{streak(h, s)}</span>
-      </div>
+      </div>}
       {found.map(r => <p key={r.from} className="ql-run">{runLine(h, r)}</p>)}
     </li>
   );
 }
 
 /** One tap logs "now". `history` also lists runs that have ended. */
-export function QuickLog({ store, habits, history = false }: { store: HabitStore; habits: Habit[]; history?: boolean }) {
+export function QuickLog({ store, history = false }: { store: HabitStore; history?: boolean }) {
+  const habits = store.data.habits.filter(h => !isUnnamed(h));
+  const unnamed = store.data.habits.length - habits.length;
   return (
     <div className="quick-log">
       <div className="label ql-head"><span>One tap · now</span><span>This device</span></div>
       {store.error && <p role="alert" className="ql-line">{store.error}</p>}
       {habits.length ? <ul>{habits.map(h => <Row key={h.id} h={h} store={store} history={history} />)}</ul>
-        : <p className="ql-line">Add a habit in Habits to log it here with one tap.</p>}
+        : <p className="ql-line">Name a habit in Habits to log it here with one tap.</p>}
+      {habits.length > 0 && unnamed > 0 && <p className="ql-line ql-rest">{unnamed} unnamed habit{unnamed === 1 ? '' : 's'} in Habits</p>}
     </div>
   );
 }
