@@ -118,6 +118,33 @@ test('two devices overlapping: the later place wins', () => {
   const v = A.toVisits([stay(FRI, '0:00', '20:00', 'home'), stay(FRI, '9:00', '18:00', 'office')], night);
   assert.equal(new Date(v[0].end).toISOString(), jst(FRI, '9:00'));
 });
+const on = (device, s) => ({ ...s, device });
+const list = (v) => v.map((x) => [x.name, new Date(x.start + 9 * 36e5).toISOString().slice(11, 16), new Date(x.end + 9 * 36e5).toISOString().slice(11, 16)]);
+test('a short stay inside a long one: the long stay goes on after it', () => {
+  const home = on('phone', stay(FRI, '14:00', '22:00', 'home')), cafe = on('tablet', stay(FRI, '18:00', '18:06', 'cafe'));
+  const want = [['Home', '14:00', '18:00'], ['Cafe Mori', '18:00', '18:06'], ['Home', '18:06', '22:00']];
+  assert.deepEqual(list(A.toVisits([home, cafe], night)), want);
+  assert.deepEqual(list(A.toVisits([{ ...home, until: null }, cafe], Date.parse(jst(FRI, '22:00')))), want, 'also while the long stay is still running');
+  // Two inside, one inside the other, and one that ends just before the long stay does.
+  const more = [home, on('tablet', stay(FRI, '15:00', '17:00', 'park')), on('pc', stay(FRI, '15:30', '16:00', 'gym')), on('tablet', stay(FRI, '21:00', '21:57', 'shop'))];
+  assert.deepEqual(list(A.toVisits(more, night)), [['Home', '14:00', '15:00'], ['River park', '15:00', '15:30'], ['Gym', '15:30', '16:00'], ['River park', '16:00', '17:00'], ['Home', '17:00', '21:00'], ['Corner shop', '21:00', '21:57']]);
+  assert.deepEqual(list(A.toVisits([home, on('tablet', stay(FRI, '18:00', '18:06', 'home'))], night)), [['Home', '14:00', '22:00']], 'the same place stays one stay');
+});
+test('two devices overlapping at the edges: the later place takes over, nothing comes back', () => {
+  const v = A.toVisits([on('phone', stay(FRI, '10:00', '14:00', 'office')), on('tablet', stay(FRI, '13:00', '16:00', 'cafe')), on('phone', stay(FRI, '15:50', '18:00', 'gym'))], night);
+  assert.deepEqual(list(v), [['Office', '10:00', '13:00'], ['Cafe Mori', '13:00', '15:50'], ['Gym', '15:50', '18:00']]);
+});
+test('a cut night no longer hides the next morning from F1', () => {
+  // Every night a tablet records 10 minutes somewhere else while the phone is at home.
+  const stays = days(FRI, 14, (d, i) => ({ leave: `${15 + (i % 5)}:0`, out: '8:10' })).map((s) => on('phone', s));
+  const cut = [...stays, ...Array.from({ length: 14 }, (_, i) => on('tablet', stay(addDays(FRI, i - 13), `${1 + (i % 5)}:00`, `${1 + (i % 5)}:10`, ['cafe', 'gym', 'book', 'park'][i % 4])))];
+  const r = A.analyse(cut, night).route; assert.deepEqual([r.stops, r.window, r.matched], [['Home', 'Office'], '08:10', 7]);
+});
+test('a normal day does not change', () => {
+  const v = list(A.toVisits(workday(FRI).map((s) => on('phone', s)), night));
+  assert.deepEqual(v.map((x) => x.slice(0, 2)), [['Home', '00:00'], ['Office', '09:00'], ['Corner shop', '18:20'], ['Home', '18:45']]);
+  assert.deepEqual(v.slice(0, 3).map((x) => x[2]), ['08:10', '18:10', '18:30']);
+});
 test('same place at the same time on most days, without home and office', () => {
   const stays = Array.from({ length: 10 }, (_, i) => addDays(FRI, i - 9)).flatMap((d, i) => [stay(d, '0:00', `${6 + (i % 5)}:0`, 'home'), ...(i % 4 ? [stay(d, `12:${10 + i}`, '13:00', 'cafe')] : []), stay(d, `${14 + (i % 5)}:0`, '24:00', 'home')]);
   const a = A.analyse(stays, night);

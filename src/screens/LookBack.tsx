@@ -3,6 +3,7 @@ import { Screen } from '../components/ui';
 import { addDays, dayLabel, tokyoDay } from '../lib/autopilot';
 import { SETTLE, addMonths, firstVisits, monthDays, monthOf, span, topPlaces, type DaySummary } from '../lib/days';
 import { duration } from '../lib/novelty';
+import type { Change } from '../lib/daysSync';
 import type { DaysState } from '../lib/useDays';
 
 const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -37,6 +38,31 @@ function Detail({ day, d, fresh, today }: { day: string; d?: DaySummary; fresh?:
   );
 }
 
+const reading = (v: number | null) => (v == null ? 'none' : v.toFixed(2));
+/** Only the numbers that moved. */
+function moved({ before: a, after: b }: Change): string {
+  const out: string[] = [];
+  if (a.recorded !== b.recorded) out.push(`recorded ${duration(a.recorded)} → ${duration(b.recorded)}`);
+  if (a.novelty !== b.novelty) out.push(`novelty ${reading(a.novelty)} → ${reading(b.novelty)}`);
+  if (a.f1 !== b.f1) out.push(`F1 strength ${reading(a.f1)} → ${reading(b.f1)}`);
+  else if (a.claim !== b.claim) out.push('F1 wording');
+  if (!out.length) out.push('time per place');
+  return out.join(' · ');
+}
+
+function Changes({ list, onDone }: { list: Change[]; onDone: () => void }) {
+  return (
+    <section aria-label="Days worked out again" className="mt-5 border border-line-2 bg-panel p-4 pb-1.5">
+      <div className="label text-ink-2">{plural(list.length, 'day')} changed</div>
+      <p className="mt-2.5 text-[13px] leading-[1.45] text-ink-2">All saved days were worked out again. A longer stay now goes on after a short one from another device.</p>
+      <ul className="mt-3 flex flex-col gap-2 text-[13px] leading-[1.45]">
+        {list.map((c) => <li key={c.day}><span>{dayLabel(c.day)} {shortDay(c.day).split(' ')[1]}</span><span className="block font-mono text-[11px] leading-[1.5] text-ink-3">{moved(c)}</span></li>)}
+      </ul>
+      <button type="button" onClick={onDone} className="mt-1 min-h-11 text-[13px] text-ink-2">Hide this list</button>
+    </section>
+  );
+}
+
 export function LookBack({ s, onBack }: { s: DaysState; onBack: () => void }) {
   const today = tokyoDay(Date.now());
   const [month, setMonth] = useState(monthOf(today));
@@ -65,6 +91,8 @@ export function LookBack({ s, onBack }: { s: DaysState; onBack: () => void }) {
         </div>
       </div>
       <p className="mt-1.5 font-mono text-[11px] leading-[1.5] text-ink-3">{read.length} of {plural(inRecord.length, 'day')} with a reading · record starts {shortDay(start)}</p>
+
+      {s.changed.length > 0 && <Changes list={s.changed} onDone={s.dismiss} />}
 
       <div className="label mt-5 grid grid-cols-7 gap-0.5 text-center text-[10px] text-ink-3" aria-hidden="true">{['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
       <div className="mt-1.5 grid grid-cols-7 gap-0.5">

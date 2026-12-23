@@ -5,7 +5,7 @@ import { load, save } from './store';
 
 const CACHE = 'astrocyte.stays.v1';
 // Exactly these. No coordinates. Older stays are read by useDays.ts, through astrocyte_stays.
-const COLUMNS = 'since,until,dur,place_id,place_label,class,anchor_label,source_app';
+const COLUMNS = 'device,since,until,dur,place_id,place_label,class,anchor_label,source_app';
 
 interface Cache { user: string; at: number; stays: Stay[] }
 const readCache = () => {

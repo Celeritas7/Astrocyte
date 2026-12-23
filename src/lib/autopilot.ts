@@ -5,6 +5,8 @@ import { THRESHOLD } from './chart';
 
 /** One row of akatsuki_visits_recent. There are no coordinates in it. */
 export interface Stay {
+  /** Missing in copies saved by older versions. */
+  device?: string | null;
   since: string;
   until: string | null;
   dur?: string | null;
@@ -42,31 +44,47 @@ export const dayLabel = (day: string) => `${NAMES[weekday(day)]} ${Number(day.sl
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-export interface Visit { key: string; name: string; named: boolean; cls: string | null; start: number; end: number; open: boolean }
+export interface Visit { key: string; name: string; named: boolean; cls: string | null; start: number; end: number; open: boolean; /** The whole stay, when a shorter one splits it. */ from: number; to: number }
 export interface DayPlaces { day: string; places: Visit[] }
 
-/** Stays in order, short ones dropped, repeats of the same place merged. */
+/**
+ * Stays in order, short ones dropped, repeats of the same place merged.
+ * Two devices can overlap. The place that started last counts; when it ends first, the longer stay goes on.
+ */
 export function toVisits(stays: Stay[], now: number): Visit[] {
   const rows = stays
     .map((s) => ({ s, start: Date.parse(s.since), until: s.until ? Date.parse(s.until) : null }))
     .filter((r) => Number.isFinite(r.start) && r.start <= now && (r.until == null || Number.isFinite(r.until)))
     .sort((a, b) => a.start - b.start);
   const out: Visit[] = [];
+  const paused: Visit[] = []; // longer stays with a shorter one inside, the latest on top
+  /** Up to `t`, fill the time after a shorter stay with the longer one around it. */
+  const resume = (t: number) => {
+    while (paused.length && out[out.length - 1].end < t) {
+      const v = paused.pop()!, from = out[out.length - 1].end;
+      if (v.end - from >= MIN_STAY) out.push({ ...v, start: from });
+    }
+  };
   rows.forEach(({ s, start, until }, i) => {
-    // An open stay runs to now, but never past the next stay or a full day (the phone may have gone quiet).
-    const end = until ?? Math.max(start, Math.min(now, rows[i + 1]?.start ?? now, start + DAY));
+    // An open stay runs to now, but never past the next stay on the same device or a full day (the phone may have gone quiet).
+    const next = until == null ? rows.slice(i + 1).find((r) => r.s.device === s.device)?.start : undefined;
+    const end = until ?? Math.max(start, Math.min(now, next ?? now, start + DAY));
     if (end - start < MIN_STAY) return;
+    resume(start);
     const label = s.place_label?.trim() || s.anchor_label?.trim() || '';
     const key = s.place_id ? `p:${s.place_id}` : label ? `a:${label}` : '?';
     const prev = out[out.length - 1];
     if (prev && prev.key === key && start - prev.end <= MERGE_GAP) {
-      if (end >= prev.end) { prev.end = end; prev.open = until == null; }
+      if (end >= prev.end) { prev.end = prev.to = end; prev.open = until == null; }
       return;
     }
-    // Two devices can overlap: the place that started last is where the day moved on to.
-    if (prev && prev.end > start) { prev.end = start; prev.open = false; }
-    out.push({ key, name: label || UNNAMED, named: label !== '', cls: s.class, start, end, open: until == null });
+    if (prev && prev.end > start) {
+      if (prev.end > end) paused.push({ ...prev });
+      prev.end = start; prev.open = false;
+    }
+    out.push({ key, name: label || UNNAMED, named: label !== '', cls: s.class, start, end, open: until == null, from: start, to: end });
   });
+  resume(Infinity);
   return out;
 }
 
@@ -104,7 +122,7 @@ const range = (hits: Timed[]) => {
 };
 
 interface Trip { key: string; stops: Visit[]; short: number; day: string; minute: number }
-const isShort = (v: Visit) => v.end - v.start <= SHORT_STOP * MIN;
+const isShort = (v: Visit) => v.to - v.from <= SHORT_STOP * MIN;
 /**
  * Every run of stops between two different, identified places, dated by when it left.
  * With `skipShort`, short stops on the way are counted but don't make it another route.

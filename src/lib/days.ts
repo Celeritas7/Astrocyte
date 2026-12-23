@@ -30,7 +30,7 @@ export function summarise(stays: Stay[], from: string, to: string, readAt: numbe
   const times = new Map<string, Map<string, PlaceTime>>();
   for (const v of toVisits(stays, readAt)) {
     if (!v.named) continue;
-    const end = Math.min(v.end, readAt, v.open ? v.start + OPEN_MAX : Infinity);
+    const end = Math.min(v.end, readAt, v.open ? v.from + OPEN_MAX : Infinity);
     for (let d = tokyoDay(v.start); startOf(d) < end; d = addDays(d, 1)) {
       const m = Math.round((Math.min(end, startOf(d) + DAY_MS) - Math.max(v.start, startOf(d))) / 60_000);
       if (m < 5) continue;
