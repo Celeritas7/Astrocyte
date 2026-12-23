@@ -31,7 +31,7 @@ function Suggest({ a, now }: { a: Autopilot; now: number }) {
 function Reading({ a }: { a: Autopilot }) {
   if (!a.enough) return <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">Too little data · {a.days} of {MIN_DAYS} days. F1 below is sample data until then.</p>;
   const lines: string[] = [];
-  if (a.route && a.route.matched > 1) lines.push(`Route: ${claim(a.route)} · ${a.route.stops.join(' → ')}`);
+  if (a.route && a.route.matched > 1) lines.push(`Route: ${claim(a.route)}${a.route.stopsDiffer ? '' : ` · ${a.route.stops.join(' → ')}`}`);
   if (a.samePlace) lines.push(`Place: ${claim(a.samePlace)} · ${a.samePlace.stops[0]} ${a.samePlace.window}`);
   if (!lines.length) lines.push('No route or place repeated at the same time.');
   if (a.newPlaces) lines.push(a.newPlaces.length ? `New in the last 7 days: ${a.newPlaces.join(', ')}` : 'No new places in the last 7 days.');

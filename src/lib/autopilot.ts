@@ -26,7 +26,8 @@ const MAX_TRIP = 6 * 60 * MIN; // longer than this between two places is not one
 const WINDOW = 40; // minutes: leaving within ±20
 const ROUTE_DAYS = 7;
 const ROUTE_MIN = 4;
-const MAX_INTERIOR = 5;
+const MAX_INTERIOR = 10;
+export const SHORT_STOP = 15; // minutes: up to this long, a stop on the way is a pause, not part of the route
 
 /** YYYY-MM-DD in Asia/Tokyo. */
 export const tokyoDay = (ms: number) => new Date(ms + TOKYO).toISOString().slice(0, 10);
@@ -101,18 +102,26 @@ const range = (hits: Timed[]) => {
   return a === b ? a : `${a}–${b}`;
 };
 
-interface Trip { key: string; stops: Visit[]; day: string; minute: number }
-/** Every run of stops between two different, identified places, dated by when it left. */
-function trips(visits: Visit[]): Trip[] {
+interface Trip { key: string; stops: Visit[]; short: number; day: string; minute: number }
+const isShort = (v: Visit) => v.end - v.start <= SHORT_STOP * MIN;
+/**
+ * Every run of stops between two different, identified places, dated by when it left.
+ * With `skipShort`, short stops on the way are counted but don't make it another route.
+ */
+function trips(visits: Visit[], skipShort: boolean): Trip[] {
   const out: Trip[] = [];
   visits.forEach((from, i) => {
-    if (from.key === '?' || from.open) return;
+    if (from.key === '?' || from.open || (skipShort && isShort(from))) return;
     for (let j = i + 1; j < visits.length && j - i - 1 <= MAX_INTERIOR; j++) {
       const to = visits[j];
       if (to.key === from.key || to.start - from.end > MAX_TRIP) break;
       if (to.key === '?' || visits.slice(i + 1, j).some((v) => v.key === to.key)) continue;
-      const stops = visits.slice(i, j + 1);
-      out.push({ key: stops.map((v) => v.key).join('>'), stops, day: tokyoDay(from.end), minute: minuteOf(from.end) });
+      // A short stop can't be where a trip ends, unless the day is still there.
+      if (skipShort && isShort(to) && !to.open) continue;
+      const between = visits.slice(i + 1, j);
+      const kept = skipShort ? between.filter((v) => !isShort(v)) : between;
+      const stops = [from, ...kept, to];
+      out.push({ key: stops.map((v) => v.key).join('>'), stops, short: between.length - kept.length, day: tokyoDay(from.end), minute: minuteOf(from.end) });
     }
   });
   return out;
@@ -128,14 +137,16 @@ export interface Pattern {
   window: string;
   strength: number;
   unnamedStops: number;
+  /** Same start, end and window, but the short stops on the way were not the same. */
+  stopsDiffer: boolean;
   evidence: Extract<Evidence, { kind: 'route' }>;
 }
 
-function findRoute(visits: Visit[], sampled: Set<string>, today: string): Pattern | null {
+function findRoute(visits: Visit[], sampled: Set<string>, today: string, skipShort: boolean): Pattern | null {
   const recent: string[] = [];
   for (let d = today; recent.length < ROUTE_DAYS; d = addDays(d, -1)) if (isWeekday(d)) recent.unshift(d);
   const byKey = new Map<string, Trip[]>();
-  for (const t of trips(visits)) if (recent.includes(t.day)) byKey.set(t.key, [...(byKey.get(t.key) ?? []), t]);
+  for (const t of trips(visits, skipShort)) if (recent.includes(t.day)) byKey.set(t.key, [...(byKey.get(t.key) ?? []), t]);
 
   let best: { trips: Trip[]; hits: Timed[] } | null = null;
   for (const list of byKey.values()) {
@@ -148,21 +159,31 @@ function findRoute(visits: Visit[], sampled: Set<string>, today: string): Patter
   const { hits } = best;
   const stops = best.trips[0].stops;
   const at = new Map(hits.map((h) => [h.day, h.minute]));
+  const tripOn = (d: string) => best!.trips.find((t) => t.day === d && t.minute === at.get(d));
   // Today isn't over, so it only counts once the route has happened.
   const window = recent.filter((d) => d !== today || at.has(d));
   const withData = window.filter((d) => sampled.has(d) || at.has(d));
   const days: RouteDay[] = window.map((d) => {
-    if (at.has(d)) return { day: dayLabel(d), time: clock(at.get(d)!) };
+    if (at.has(d)) return { day: dayLabel(d), time: clock(at.get(d)!), ...(skipShort ? { short: tripOn(d)?.short ?? 0 } : {}) };
     const other = best!.trips.find((t) => t.day === d);
-    return { day: dayLabel(d), time: null, note: other ? `same stops, left ${clock(other.minute)}` : sampled.has(d) ? 'other stops' : 'no data' };
+    return { day: dayLabel(d), time: null, note: other ? `${skipShort ? '' : 'same stops, '}left ${clock(other.minute)}` : sampled.has(d) ? 'other stops' : 'no data' };
   });
   return {
-    kind: 'route', id: best.trips[0].key, stops: stops.map((s) => s.name), toHome: stops[stops.length - 1].cls === 'home',
+    kind: 'route', stopsDiffer: skipShort, id: (skipShort ? '~' : '') + best.trips[0].key, stops: stops.map((s) => s.name), toHome: stops[stops.length - 1].cls === 'home',
     matched: hits.length, sampled: withData.length, window: range(hits),
     strength: Math.min(1, hits.length * (THRESHOLD / ROUTE_MIN)), // the 4th repeat reaches the threshold
     unnamedStops: stops.filter((s) => !s.named).length,
     evidence: { kind: 'route', title: 'Evidence · route trace', range: `${days[0].day} – ${days[days.length - 1].day}`, stops: stops.map((s) => s.name), days },
   };
+}
+
+/** "Same stops" when they match as often as the trip itself does, otherwise the trip without its short stops. */
+function chooseRoute(visits: Visit[], sampled: Set<string>, today: string): Pattern | null {
+  const same = findRoute(visits, sampled, today, false);
+  const trip = findRoute(visits, sampled, today, true);
+  if (!same || !trip) return same ?? trip;
+  // A stop without a name can't be shown to be the same one, so it doesn't earn "same stops" over an equal trip.
+  return trip.matched > same.matched || (trip.matched === same.matched && same.unnamedStops > trip.unnamedStops) ? trip : same;
 }
 
 /** Same place, same arrival window, on more than half of the days with data. Home, office and transit are left out. */
@@ -185,7 +206,7 @@ function findPlace(visits: Visit[], days: string[], today: string): Pattern | nu
   if (at.size * 2 <= counted.length) return null;
   const shown = counted.slice(-ROUTE_DAYS);
   return {
-    kind: 'place', id: best.key, stops: [best.name], toHome: false, matched: at.size, sampled: counted.length,
+    kind: 'place', stopsDiffer: false, id: best.key, stops: [best.name], toHome: false, matched: at.size, sampled: counted.length,
     window: range(best.hits), strength: at.size / counted.length, unnamedStops: 0,
     evidence: {
       kind: 'route', title: 'Evidence · arrivals', range: `${dayLabel(shown[0])} – ${dayLabel(shown[shown.length - 1])}`, stops: [best.name],
@@ -216,7 +237,7 @@ export function analyse(stays: Stay[], now: number): Autopilot {
   const today = tokyoDay(now);
   if (n < MIN_DAYS) return { enough: false, days: n, strength: 0, confidence: 0, flagged: false, pattern: null, route: null, samePlace: null, newPlaces: null };
 
-  const route = findRoute(visits, new Set(days), today);
+  const route = chooseRoute(visits, new Set(days), today);
   const samePlace = findPlace(visits, days, today);
   const pattern = samePlace && samePlace.strength > (route?.strength ?? 0) ? samePlace : route;
   const strength = pattern?.strength ?? 0;
@@ -235,7 +256,7 @@ export function analyse(stays: Stay[], now: number): Autopilot {
   return { enough: true, days: n, strength: s, confidence: c, flagged: s >= THRESHOLD && c >= THRESHOLD, pattern, route, samePlace, newPlaces };
 }
 
-export const claim = (p: Pattern) => `${p.kind === 'route' ? 'Same stops' : 'Same place'}, same window, ${p.matched} of ${plural(p.sampled, 'day')}`;
+export const claim = (p: Pattern) => `${p.stopsDiffer ? p.stops.join(' → ') : p.kind === 'route' ? 'Same stops' : 'Same place'}, same window, ${p.matched} of ${plural(p.sampled, 'day')}`;
 
 /** Stable per pattern, so a challenge stays attached to it. Far above the sample flag numbers. */
 function flagId(id: string) {
@@ -250,10 +271,11 @@ export function toFlag(a: Autopilot): Flag | null {
   return {
     id: flagId(p.id), dim: 'F1', dimName: 'Autopilot', live: true, status: 'open', statusLabel: 'Open',
     claim: claim(p),
-    summary: p.kind === 'route' ? `Left ${p.window} · ${p.stops.join(' → ')}` : `Arrived ${p.window} · ${p.stops[0]}`,
+    summary: p.stopsDiffer ? `Left ${p.window} · short stops not compared` : p.kind === 'route' ? `Left ${p.window} · ${p.stops.join(' → ')}` : `Arrived ${p.window} · ${p.stops[0]}`,
     confidence: a.confidence, confidenceLabel: 'Confidence',
     sampleNote: `${plural(a.days, 'day')} of stays · strength ${a.strength.toFixed(2)}`,
-    caveat: p.unnamedStops ? `${plural(p.unnamedStops, 'stop')} on this route ${p.unnamedStops === 1 ? 'has' : 'have'} no name, so it may not be the same place each day. Confidence is lowered by 0.10.` : undefined,
+    caveat: p.unnamedStops ? `${plural(p.unnamedStops, 'stop')} on this route ${p.unnamedStops === 1 ? 'has' : 'have'} no name, so it may not be the same place each day. Confidence is lowered by 0.10.`
+      : p.stopsDiffer ? `Stops of ${SHORT_STOP} minutes or less on the way are left out, because they were not shown to be the same each day. +1 means one such stop that day.` : undefined,
     evidence: p.evidence,
   };
 }

@@ -78,6 +78,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 **F1 Autopilot** (`src/lib/autopilot.ts`), all in Asia/Tokyo:
 
 - Same route: the same stops between the same two places, leaving within ±20 minutes, on the last 7 weekdays. Strength is 0.15 per day, so the 4th day reaches the 0.60 threshold.
+- Same trip: the same start, end and leaving window, with stops of 15 minutes or less left out. It is used only when it matches on more days than the exact stops do, or when an exact match would rest on an unnamed short stop. It reads "Office → Home, same window, 5 of 7 days", never "Same stops". Strength is counted the same way.
 - Same place: arriving at one place (not home, office or transit) in the same window on more than half of the days. Strength is that share. The stronger of the two is F1.
 - Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading and the sample F1 stays.
 - New places need 14 days of stays to compare with. They are listed, and don't change the strength.

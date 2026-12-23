@@ -20,16 +20,19 @@ function RouteTrace({ e, live }: { e: Extract<Evidence, { kind: 'route' }>; live
           <div key={d.day} className={cols}>
             <span className="uppercase text-ink-3">{d.day}</span>
             <span>{d.time}</span>
-            <div className="relative flex items-center">
-              {e.stops.map((s, si) => (
-                <Fragment key={si}>
-                  {si > 0 && (d.gapAfter === si - 1
-                    ? <span className="h-0 flex-1 border-t border-dashed border-ink-4" />
-                    : <span className="h-px flex-1 bg-ink-4" />)}
-                  <span className="size-[7px] flex-none rounded-full bg-violet" />
-                </Fragment>
-              ))}
-              {live && <span className="signal travel" style={{ animationDelay: `${i * 0.8}s` }} />}
+            <div className="flex items-center gap-2">
+              <div className="relative flex flex-1 items-center">
+                {e.stops.map((s, si) => (
+                  <Fragment key={si}>
+                    {si > 0 && (d.gapAfter === si - 1
+                      ? <span className="h-0 flex-1 border-t border-dashed border-ink-4" />
+                      : <span className="h-px flex-1 bg-ink-4" />)}
+                    <span className="size-[7px] flex-none rounded-full bg-violet" />
+                  </Fragment>
+                ))}
+                {live && <span className="signal travel" style={{ animationDelay: `${i * 0.8}s` }} />}
+              </div>
+              {d.short != null && <span className="w-5 flex-none text-right text-ink-3">{d.short ? `+${d.short}` : ''}</span>}
             </div>
           </div>
         ) : (

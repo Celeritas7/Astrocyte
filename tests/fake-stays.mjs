@@ -12,13 +12,13 @@ export const stay = (day, from, to, place) => ({
 });
 export const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const dow = (day) => new Date(day + 'T00:00:00Z').getUTCDay();
-/** One work day: home → office → via → home, asleep until the next morning's 07:50. */
-export const workday = (day, { leave = '18:10', via = ['shop'], out = '08:10' } = {}) => {
+/** One work day: home → office → via (`stop` minutes each) → home, asleep until the next morning's 07:50. */
+export const workday = (day, { leave = '18:10', via = ['shop'], out = '08:10', stop = 10 } = {}) => {
   const [h, m] = leave.split(':').map(Number);
   let t = h * 60 + m;
   const at = (x) => `${Math.floor(x / 60)}:${x % 60}`;
   const rows = [stay(day, '0:00', out, 'home'), stay(day, '9:00', leave, 'office')];
-  for (const v of via) { rows.push(stay(day, at(t + 10), at(t + 20), v)); t += 20; }
+  for (const v of via) { rows.push(stay(day, at(t + 10), at(t + 10 + stop), v)); t += 10 + stop; }
   rows.push(stay(day, at(t + 15), '24:00', 'home'));
   return rows;
 };
