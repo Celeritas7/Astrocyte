@@ -7,6 +7,7 @@ import { analyse, toFlag, toTrajectory } from './lib/autopilot';
 import { useStays } from './lib/useStays';
 import { TabBar } from './components/TabBar';
 import { ChallengeSheet } from './components/ChallengeSheet';
+import { SignIn } from './screens/SignIn';
 import { Today } from './screens/Today';
 import { FlagDetail } from './screens/FlagDetail';
 import { SelfModel } from './screens/SelfModel';
@@ -39,7 +40,7 @@ export default function App() {
 
   const stays = useStays();
   // Real F1 stands in for the sample one only with enough days. The ?day / ?data previews stay pure sample.
-  const reading = useMemo(() => (stays.account !== 'out' && stays.stays.length && stays.at != null ? analyse(stays.stays, stays.at) : null), [stays.account, stays.stays, stays.at]);
+  const reading = useMemo(() => (stays.account === 'in' && stays.stays.length && stays.at != null ? analyse(stays.stays, stays.at) : null), [stays.account, stays.stays, stays.at]);
   const f1 = reading?.enough && !dayParam && !thin ? reading : null;
   const f1Flag = useMemo(() => (f1 ? toFlag(f1) : null), [f1]);
   const f1Line = useMemo(() => (f1 && stays.at != null ? toTrajectory(stays.stays, stays.at) : null), [f1, stays.stays, stays.at]);
@@ -50,6 +51,8 @@ export default function App() {
   const goTab = (t: Tab) => { setFlagId(null); setTab(t); save('astrocyte.tab', t); };
   useBackLayer(flag != null, () => setFlagId(null));
   useBackLayer(sheetFlag != null, () => setSheetFor(null));
+
+  if (stays.account !== 'in') return <SignIn s={stays} />;
 
   let screen: ReactNode;
   if (flag) {

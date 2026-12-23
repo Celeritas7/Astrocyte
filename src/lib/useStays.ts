@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Stay } from './autopilot';
-import { AUTH_KEY, getClient, hasAuthTrace, redirectTo } from './supabase';
+import { AUTH_KEY, getClient, hasAuthTrace, hasSession, redirectTo } from './supabase';
 import { load, save } from './store';
 
 const CACHE = 'astrocyte.stays.v1';
@@ -14,6 +14,7 @@ const readCache = () => {
 };
 const dropCache = () => { try { localStorage.removeItem(CACHE); } catch { /* storage blocked */ } };
 
+/** 'in' from the first frame when a session is stored; 'checking' only while a sign-in link is being read. */
 export type Account = 'checking' | 'out' | 'in';
 export interface StaysState {
   account: Account;
@@ -32,7 +33,7 @@ export interface StaysState {
 }
 
 export function useStays(): StaysState {
-  const [account, setAccount] = useState<Account>(() => (hasAuthTrace() ? 'checking' : 'out'));
+  const [account, setAccount] = useState<Account>(() => (hasSession() ? 'in' : hasAuthTrace() ? 'checking' : 'out'));
   const [cache, setCache] = useState<Cache | null>(() => (hasAuthTrace() ? readCache() : null));
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -93,11 +94,11 @@ export function useStays(): StaysState {
           const sb = await connect();
           const { data, error } = await sb.auth.getSession();
           if (data.session || !mounted.current) return;
-          // Offline with an expired token there is no session yet, but the account is still here: keep the cached stays.
-          if (error && readCache()) { setAccount('in'); setFailed(true); } else { dropCache(); setCache(null); setAccount('out'); }
+          // Offline with an expired token there is no session yet, but the account is still here: stay in, with the cached stays.
+          if (error && hasSession()) { setAccount('in'); setFailed(true); } else { dropCache(); setCache(null); setAccount('out'); if (error) setMessage('Sign-in did not finish. Try again.'); }
         } catch {
           if (!mounted.current) return;
-          if (readCache()) { setAccount('in'); setFailed(true); } else setAccount('out');
+          if (hasSession()) { setAccount('in'); setFailed(true); } else { setMessage('Could not reach the sign-in service.'); setAccount('out'); }
         }
       })();
     }
@@ -120,7 +121,9 @@ export function useStays(): StaysState {
   };
   const signOut = async () => {
     // 'local' ends this app's session only; Akatsuki and the other apps stay signed in.
-    try { await (await connect()).auth.signOut({ scope: 'local' }); } catch { /* cleared below either way */ }
+    // Offline this would retry for half a minute, so it gets 3 seconds before the local copy goes.
+    const ended = connect().then((sb) => sb.auth.signOut({ scope: 'local' })).catch(() => {});
+    await Promise.race([ended, new Promise((done) => setTimeout(done, 3000))]);
     // Offline, Supabase keeps the stored session after an error, so remove it here too.
     try { localStorage.removeItem(AUTH_KEY); } catch { /* storage blocked */ }
     user.current = null; dropCache(); setCache(null); setFailed(false); setMessage(''); setAccount('out');

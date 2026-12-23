@@ -12,7 +12,7 @@ npm run dev        # http://localhost:5173/Astrocyte/
 npm run typecheck  # optional
 ```
 
-Preview switches (phase 1 only):
+Preview switches (after signing in):
 
 | URL | Shows |
 | --- | --- |
@@ -44,7 +44,7 @@ src/
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits, budget spends)
   components/          ui primitives, neural motifs, trajectory charts, tab bar, challenge sheet
-  screens/             Today, FlagDetail, SelfModel, Habits, Log, Budget
+  screens/             SignIn, Today, FlagDetail, SelfModel, Habits, Log, Budget
 ```
 
 ## Tokens (src/index.css `@theme`)
@@ -71,7 +71,7 @@ Every motion effect is driven by data. Raster density shows pattern strength, ed
 
 ## Real data
 
-**Stays.** Sign in at the bottom of Today with the same account as Akatsuki (Google or an emailed link). The app reads only the view `akatsuki_visits_recent`: 30 days, no coordinates. The last read is kept in `astrocyte.stays.v1` for offline use and removed on sign-out. Signing out here does not sign the other apps out. Signed out, the app makes no request to Supabase.
+**Stays.** The app opens on a sign-in screen until you sign in with the same account as Akatsuki (Google or an emailed link). A stored session opens the app directly, offline too. The screen is a barrier in the interface: habits and logs in this browser's storage are not encrypted by it. The app reads only the view `akatsuki_visits_recent`: 30 days, no coordinates. The last read is kept in `astrocyte.stays.v1` for offline use and removed on sign-out. Signing out here does not sign the other apps out. Signed out, the app makes no request to Supabase.
 
 Supabase → Authentication → URL Configuration → Redirect URLs needs `https://celeritas7.github.io/Astrocyte/` (add `http://localhost:5173/Astrocyte/` for local work). The path is case-sensitive.
 
@@ -94,7 +94,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. There is no cloud sync; export a JSON backup before changing browsers or clearing data. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:habits": "node tests/habits.dom.mjs",
     "test:autopilot": "node tests/autopilot.mjs",
-    "test:quick-log": "node tests/quick-log.dom.mjs"
+    "test:quick-log": "node tests/quick-log.dom.mjs",
+    "test:sign-in": "node tests/sign-in.dom.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.107.0",
