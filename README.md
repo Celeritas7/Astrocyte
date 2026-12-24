@@ -43,11 +43,12 @@ src/
   lib/novelty.ts       novelty from real stays (pure, tested)
   lib/days.ts          one summary per day, first visits, months (pure, tested)
   lib/daysSync.ts      the one-time backfill and later saves (tested)
+  lib/flags.ts         the flag record: right, wrong, open (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits, budget spends)
   components/          ui primitives, neural motifs, trajectory charts, tab bar, challenge sheet
-  screens/             SignIn, Today, FlagDetail, SelfModel, Habits, Log, Budget
+  screens/             SignIn, Today, FlagDetail, FlagRecord, LookBack, SelfModel, Habits, Log, Budget
 ```
 
 ## Tokens (src/index.css `@theme`)
@@ -67,7 +68,7 @@ Every motion effect is driven by data. Raster density shows pattern strength, ed
 ## Phases
 
 1. **Phase 1 (this):** app shell, all six screens on mock data, PWA on GitHub Pages.
-2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits and Log entries are done (see below). Still local: challenges, budget, print choices.
+2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits, Log entries and the flag record are done (see below). Still local: challenges of sample flags, budget, print choices.
 3. **Phase 3: Judgements.** Read location, mood, weather and health from the shared data layer. Compute F1–F5 strengths, confidence and evidence (e.g. a Supabase Edge Function on a schedule). Write flags and verdicts. Calculate the track record from resolved flags.
 4. **Phase 4: Android.** Run `npm i @capacitor/core @capacitor/cli @capacitor/android`, then `npx cap init astrocyte <app.id>` and `npx cap add android`. Native location and health permissions come in here.
 
@@ -103,13 +104,21 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - A first visit is a named place that is not in any earlier summary, by id or by name. Counted after 14 days of records.
 - The last copy is kept in `astrocyte.days.v1` for offline use and removed on sign-out.
 
+**Flag record.** Today → Record. Every F1 flag the app has shown, and whether you said it was right (`src/lib/flags.ts`). It starts empty; nothing from before is filled in.
+
+- A flag is added on the day the app first shows it. The same pattern coming back within 14 days is still the same flag.
+- Right means it matches what happened, not that the pattern is good or bad. Wrong takes an optional reason. An answer can be changed, and a flag that no longer shows can still be answered.
+- The number at the end is right ÷ (right + wrong). Open flags are not in it.
+- An answer does not change F1 itself. A challenge made before this record existed is still shown with its flag, but does not count as an answer.
+- Run `sql/astrocyte_items_flags_R3.sql` once in Supabase → SQL Editor, after R1. Until then habits and logs sync as before and the flag record stays on the device.
+
 ## Sync
 
-Habits and Log entries sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
+Habits, Log entries and the flag record sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
 
 - The device copy is the working copy, so the app works offline. A sync runs on sign-in, 1.5 seconds after a change, and when the app comes to the front or back online.
-- One row per habit, day outcome, tap and Log entry (`src/lib/sync.ts`). Taps from two devices add up. If the same item was changed on both, the last device to sync wins. Deleting a habit wins over changes to it.
-- Unnamed habits with no record, print choices, challenges and the budget are not synced.
+- One row per habit, day outcome, tap and Log entry (`src/lib/sync.ts`). Taps from two devices add up. For a flag, the latest answer wins, and two copies of the same flag become one. If the same item was changed on both, the last device to sync wins. Deleting a habit wins over changes to it.
+- Unnamed habits with no record, print choices, challenges of sample flags and the budget are not synced.
 - Before a device's first sync, its habits and log are copied to `astrocyte.before-sync` in localStorage.
 - Row-level security lets each account reach only its own rows. The content is not end-to-end encrypted: whoever administers the Supabase project can read it.
 
@@ -126,7 +135,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

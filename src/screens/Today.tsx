@@ -3,6 +3,7 @@ import { flags, todays, DIM_NAMES } from '../data/mock';
 import type { Challenge, Flag, Scenario } from '../types';
 import type { Autopilot } from '../lib/autopilot';
 import { useHabits } from '../lib/habits';
+import { tally, type FlagItem } from '../lib/flags';
 import type { StaysState } from '../lib/useStays';
 import { LocationPanel } from '../components/LocationPanel';
 import type { Novelty as NoveltyReading } from '../lib/novelty';
@@ -12,7 +13,7 @@ import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } 
 import { Connectome, DendriteField, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
-export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, onOpenFlag, onChallenge, onLookBack }: {
+export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, flagItem, record, onOpenFlag, onChallenge, onRight, onOpenRecord, onLookBack }: {
   scenario: Scenario;
   /** A ?day or ?data preview: everything below the location panel is sample data. */
   preview: boolean;
@@ -23,8 +24,13 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
   stays: StaysState;
   reading: Autopilot | null;
   challenges: Record<number, Challenge>;
+  /** The record's item for f1Flag, and the whole record. */
+  flagItem: FlagItem | null;
+  record: FlagItem[];
   onOpenFlag: (id: number) => void;
   onChallenge: (id: number) => void;
+  onRight: () => void;
+  onOpenRecord: () => void;
   onLookBack: () => void;
 }) {
   const d = todays[scenario];
@@ -48,10 +54,15 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">{flag.summary}</p>
       <div className="mt-4 flex gap-2.5">
         <button type="button" onClick={() => onOpenFlag(flag.id)} className="h-11 flex-1 border border-line-2 text-[13px] font-medium">Open flag</button>
-        <button type="button" disabled={challenged} onClick={() => onChallenge(flag.id)}
+        {flag.live ? (flagItem?.said
+          ? <span className={`flex h-11 flex-1 items-center justify-center text-[13px] font-medium ${flagItem.said === 'right' ? 'text-violet-ink' : 'text-amber'}`}>You said {flagItem.said}</span>
+          : flagItem && <>
+            <button type="button" onClick={onRight} className="h-11 flex-1 border border-violet text-[13px] font-medium text-violet-ink">Right</button>
+            <button type="button" onClick={() => onChallenge(flag.id)} className="h-11 flex-1 border border-amber text-[13px] font-medium text-amber">Wrong</button>
+          </>) : <button type="button" disabled={challenged} onClick={() => onChallenge(flag.id)}
           className={`h-11 flex-1 border text-[13px] font-medium ${challenged ? 'border-amber text-amber' : 'border-violet text-violet-ink'}`}>
           {challenged ? 'Challenged · pending' : 'Challenge this'}
-        </button>
+        </button>}
       </div>
     </div>
   );
@@ -63,6 +74,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       {/* Yours */}
       <div className="pt-5"><QuickLog store={habits} /></div>
       {flag?.live && statement}
+      {!preview && <RecordStrip r={tally(record)} onOpen={onOpenRecord} />}
       <LocationPanel s={stays} a={reading} />
       {!preview && <Novelty n={novelty} loading={stays.loading} onLookBack={onLookBack} />}
 
@@ -70,7 +82,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-3.5">
         <SampleTag /><span className="label text-ink-3">{f1 ? 'Below, only F1 is yours' : 'Nothing below is yours yet'}</span>
       </div>
-      <RecordStrip r={d.record} />
+      {preview && <RecordStrip r={d.record} />}
 
       {scenario !== 'quiet' && (
         <div className="pt-6">

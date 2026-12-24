@@ -51,19 +51,21 @@ export function ScreenHeader({ title, right, sample = false }: { title: string; 
 }
 
 /** The instrument's own accuracy. Shown on Today, always. */
-export function RecordStrip({ r }: { r: TrackRecord }) {
-  const acc = (r.right / (r.right + r.wrong)).toFixed(2);
+export function RecordStrip({ r, onOpen }: { r: TrackRecord; /** Only the user's own record can be opened. */ onOpen?: () => void }) {
+  const acc = r.right + r.wrong ? (r.right / (r.right + r.wrong)).toFixed(2) : '—';
+  const Box = onOpen ? 'button' : 'div';
   return (
-    <div className="-mx-5 mt-4 border-y border-line px-5">
+    <Box {...(onOpen ? { type: 'button' as const, onClick: onOpen, 'aria-label': `Flag record: ${r.flags} flags, ${r.right} right, ${r.wrong} wrong, ${r.open} open` } : {})}
+      className="-mx-5 mt-4 flex min-h-11 flex-col justify-center border-y border-line px-5">
       <div className="label flex items-baseline gap-3 whitespace-nowrap py-2.5 tracking-[.04em]">
         <span className="text-ink-3">Record</span>
-        <span className="text-ink-2">{r.flags} flags</span>
+        <span className="text-ink-2">{r.flags} flag{r.flags === 1 ? '' : 's'}</span>
         <span className="text-violet-ink">{r.right} right</span>
         <span className="text-amber">{r.wrong} wrong</span>
         <span className="text-ink-3">{r.open} open</span>
-        <span className="ml-auto text-ink-1" title="right ÷ (right + wrong)">{acc}</span>
+        <span className="ml-auto text-ink-1" title="right ÷ (right + wrong)">{acc}{onOpen && <span aria-hidden="true" className="text-ink-3"> ›</span>}</span>
       </div>
-    </div>
+    </Box>
   );
 }
 

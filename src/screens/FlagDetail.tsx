@@ -3,6 +3,8 @@ import { load, save } from '../lib/store';
 import type { Challenge, Evidence, Flag } from '../types';
 import { OutcomeStrip, OwnTag, SampleTag, Screen, SegMeter } from '../components/ui';
 import { DendriteField } from '../components/Neural';
+import type { FlagItem } from '../lib/flags';
+import { AnswerRow } from './FlagRecord';
 
 const COLS = 'grid grid-cols-[34px_44px_1fr] items-center gap-3';
 /** Computed evidence can span two weeks, so its day labels carry the date and need a wider column. */
@@ -61,16 +63,22 @@ function Timeline({ e }: { e: Extract<Evidence, { kind: 'timeline' }> }) {
   );
 }
 
-export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
-  flag: Flag; challenge?: Challenge; onBack: () => void; onChallenge: () => void;
+const when = (iso?: string) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
+
+export function FlagDetail({ flag, item, challenge, onBack, onChallenge, onRight, onUndo }: {
+  flag: Flag;
+  /** Its place in the record. Only for a flag from the user's own data. */
+  item: FlagItem | null;
+  challenge?: Challenge; onBack: () => void; onChallenge: () => void; onRight: () => void; onUndo: () => void;
 }) {
   const [acks, setAcks] = useState<Record<number, string>>(() => load('astrocyte.acks', {}));
   useEffect(() => save('astrocyte.acks', acks), [acks]);
   const ack = !!acks[flag.id];
   const setAck = () => setAcks((p) => ({ ...p, [flag.id]: new Date().toISOString() }));
-  const c = challenge ?? flag.challenge;
+  // A challenge from before the record existed is still shown; it was never an answer.
+  const c: Challenge | undefined = item?.said === 'wrong' ? { ground: item.ground ?? null, text: item.text ?? '', at: when(item.saidAt) } : challenge ?? flag.challenge;
   const settled = flag.status !== 'open';
-  const contested = !settled && !!challenge;
+  const contested = !flag.live && !settled && !!challenge;
   const e = flag.evidence;
   const h = flag.history;
 
@@ -78,7 +86,7 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
     <Screen className="pb-8">
       <div className="label flex items-center justify-between">
         <button type="button" onClick={onBack} className="-m-3 min-h-11 p-3 text-ink-2">‹ Back</button>
-        <span className={settled || contested ? 'text-amber' : 'text-ink-3'}>{contested ? (flag.live ? 'Contested' : `#${flag.id} · Contested`) : flag.statusLabel}</span>
+        <span className={settled || contested || item?.said === 'wrong' ? 'text-amber' : item?.said ? 'text-violet-ink' : 'text-ink-3'}>{contested ? `#${flag.id} · Contested` : item?.said ? `You said ${item.said}` : flag.statusLabel}</span>
       </div>
 
       <div className="label mt-6 flex items-center gap-2 text-violet-ink">
@@ -110,7 +118,7 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
 
       {c && (
         <>
-          <div className="label mt-6 text-amber">Your challenge · {c.at}</div>
+          <div className="label mt-6 text-amber">{item?.said === 'wrong' ? 'You said wrong' : 'Your challenge'} · {c.at}</div>
           <div className="mt-2.5 border border-amber px-3.5 py-3 text-sm leading-[1.45] text-pretty">
             {c.ground && <div className="label mb-2 text-[10px] text-ink-3">{c.ground}</div>}
             {c.text ? `“${c.text}”` : <span className="text-ink-2">No note.</span>}
@@ -124,9 +132,17 @@ export function FlagDetail({ flag, challenge, onBack, onChallenge }: {
           <p className="mt-2 text-[13px] leading-[1.5] text-ink-2 text-pretty">{flag.verdict}</p>
         </>
       )}
-      {contested && <p className="mt-4 text-[13px] leading-[1.5] text-ink-3">{flag.live ? 'Kept on this device next to the reading. The evidence above still updates.' : 'Verdict pending · due within 24 h · kept either way.'}</p>}
+      {contested && <p className="mt-4 text-[13px] leading-[1.5] text-ink-3">Verdict pending · due within 24 h · kept either way.</p>}
 
-      {!settled && !contested && (
+      {item && (
+        <>
+          <div className="label mt-6 text-ink-3">Was this right?</div>
+          <p className="mb-3 mt-2 text-[13px] leading-[1.5] text-ink-2">Right means it matches what happened, not that the pattern is good or bad.</p>
+          <AnswerRow item={item} onRight={onRight} onWrong={onChallenge} onUndo={onUndo} />
+        </>
+      )}
+
+      {!flag.live && !settled && !contested && (
         <div className="mt-[22px] flex gap-2.5">
           <button type="button" onClick={onChallenge} className="h-12 flex-1 bg-violet text-sm font-semibold text-bg">Challenge this</button>
           <button type="button" disabled={ack} onClick={setAck}
