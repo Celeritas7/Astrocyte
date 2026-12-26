@@ -44,6 +44,7 @@ src/
   lib/days.ts          one summary per day, first visits, months (pure, tested)
   lib/daysSync.ts      the one-time backfill and later saves (tested)
   lib/flags.ts         the flag record: right, wrong, open (pure, tested)
+  lib/ideas.ts         habit ideas and the one-page month calendar (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits, budget spends)
@@ -131,11 +132,12 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Record dated outcomes, optional notes, and the office habit's early-stop/work-needed response. Select a past date or history entry to correct it. Blank dates are unreported.
 - A new habit is saved once it has a name. Unnamed habits with no record stay in Habits and are left out of the one-tap list.
 - One tap on Today or Habits logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
-- Preview a blank monthly sheet or include recorded check-ins, then use **Print / Save as PDF**. App/team names and the real habit name are excluded by default. Personal notes are excluded separately. Issue/action text is included by default; turn off details if it contains private wording.
+- **Paper calendar:** one A4 landscape page for the month, habits down and days across, to tick with a pen. Choose from your named habits and 12 general ideas (`src/lib/ideas.ts`); 4 mindset notes can go at the bottom. Ideas are only printed: they don't become habits and nothing needs logging. A weekly idea has one box per week. The choices stay in `astrocyte.sheet.v1` on this device. In the last week of a month the next month is chosen first.
+- For one habit on its own, preview a blank monthly sheet or include recorded check-ins, then use **Print / Save as PDF**. App/team names and the real habit name are excluded by default. Personal notes are excluded separately. Issue/action text is included by default; turn off details if it contains private wording.
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

@@ -6,6 +6,7 @@ import './habits.css';
 import { ScreenOffDashboard } from '../components/ScreenOffDashboard';
 import { HabitCalendar } from '../components/HabitCalendar';
 import { HabitPlan, type Plan } from '../components/HabitPlan';
+import { MonthSheet } from '../components/MonthSheet';
 import { QuickLog } from '../components/QuickLog';
 import { syncText, useSyncState } from '../lib/useSync';
 import { KEY, eventText, initial, parseHabits, today, useHabits, type Entry, type Habit } from '../lib/habits';
@@ -90,6 +91,7 @@ export function Habits() {
     <div className="habit-eyebrow">Astrocyte · Habits</div><h1>Your habit programs</h1>
     <p className="habit-muted">Build a routine you can check on your phone or keep on paper.</p>
     {error && <p role="alert" className="habit-error">{error}</p>}
+    <MonthSheet store={store}/>
     <label className="habit-field">Your habit<select value={habit.id} onChange={e => setSelected(e.target.value)}>{data.habits.map(h => <option value={h.id} key={h.id}>{h.name}</option>)}</select></label>
     <QuickLog store={store} history/>
     <details className="habit-import"><summary>Import a prepared habit</summary><label className="habit-field">Import habit setup / backup<input type="file" accept=".json,application/json" disabled={store.blocked} onChange={e => { void importHabits(e.target.files?.[0]); e.target.value = ''; }}/></label></details>

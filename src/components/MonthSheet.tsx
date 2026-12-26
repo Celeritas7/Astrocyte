@@ -1,0 +1,72 @@
+import { useEffect, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
+import { useBackLayer } from '../lib/backStack';
+import { today, type HabitStore } from '../lib/habits';
+import { IDEAS, NOTES, SHEET_KEY, named, nextMonth, readChoice, sheetDays, sheetRows, sheetStart, weekSpans, type SheetChoice, type SheetRow } from '../lib/ideas';
+import { load, save } from '../lib/store';
+import './month-sheet.css';
+
+const monthName = (m: string, year = true) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1, 12).toLocaleDateString('en-GB', { month: 'long', ...(year ? { year: 'numeric' } : {}) });
+
+function Page({ month, rows, notes }: { month: string; rows: SheetRow[]; notes: boolean }) {
+  const days = sheetDays(month), weeks = weekSpans(month);
+  return (
+    <article className="habit-paper month-paper" style={{ '--rows': rows.length } as CSSProperties}>
+      <h1>{monthName(month)}</h1>
+      <table>
+        <colgroup><col className="month-name" />{days.map((d) => <col key={d.n} />)}</colgroup>
+        <thead><tr><th scope="col">Tick when done</th>{days.map((d) => <th key={d.n} scope="col" className={`${d.monday ? 'monday' : ''} ${d.weekend ? 'weekend' : ''}`}><span>{d.letter}</span>{d.n}</th>)}</tr></thead>
+        <tbody>{rows.map((r) => (
+          <tr key={r.key}><th scope="row">{r.text}{r.weekly && <small>once a week</small>}{r.breaking && <small>tick = held off</small>}</th>
+            {r.weekly ? weeks.map((n, i) => <td key={i} colSpan={n} className={`week ${i ? 'monday' : ''}`} />) : days.map((d) => <td key={d.n} className={d.monday ? 'monday' : ''} />)}
+          </tr>
+        ))}</tbody>
+      </table>
+      {notes && <div className="month-notes"><b>Keep in mind</b><ul>{NOTES.map((n) => <li key={n}>{n}</li>)}</ul></div>}
+    </article>
+  );
+}
+
+/** Choose habits and ideas, print one page for the month, tick with a pen. Nothing here has to be logged in the app. */
+export function MonthSheet({ store }: { store: HabitStore }) {
+  const { data, setData } = store;
+  const [choice, setChoice] = useState<SheetChoice>(() => readChoice(load(SHEET_KEY, null)));
+  const change = (c: SheetChoice) => { setChoice(c); save(SHEET_KEY, c); };
+  const day = today(), months = [day.slice(0, 7), nextMonth(day)];
+  const [month, setMonth] = useState(() => sheetStart(day));
+  const [open, setOpen] = useState(false);
+  useBackLayer(open, () => setOpen(false));
+  useEffect(() => {
+    if (!open) return;
+    const old = document.title; document.title = `Calendar ${month}`;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('keydown', key);
+    return () => { document.title = old; window.removeEventListener('keydown', key); };
+  }, [open, month]);
+
+  const own = named(data.habits), rows = sheetRows(data.habits, choice, data.privacy.realName);
+  const flip = (l: string[], id: string) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
+
+  return (
+    <section className="habit-card month-card">
+      <h2>Paper calendar</h2>
+      <p className="habit-muted">One page for the month. Choose what goes on it, print it and tick with a pen. Nothing to log in the app.</p>
+      {own.length > 0 && <fieldset><legend>Your habits</legend>
+        {own.map((h) => <label className="habit-check" key={h.id}><input type="checkbox" checked={!choice.off.includes(h.id)} onChange={() => change({ ...choice, off: flip(choice.off, h.id) })} />{h.name}</label>)}
+        <label className="habit-check month-privacy"><input type="checkbox" checked={data.privacy.realName} onChange={(e) => setData((d) => ({ ...d, privacy: { ...d.privacy, realName: e.target.checked } }))} />Print the real names{data.privacy.realName ? '' : ' (now the aliases are printed)'}</label>
+      </fieldset>}
+      <details open={!own.length || undefined}><summary>Ideas · {IDEAS.filter((i) => choice.ideas.includes(i.id)).length} of {IDEAS.length} on the page</summary>
+        {IDEAS.map((i) => <label className="habit-check" key={i.id}><input type="checkbox" checked={choice.ideas.includes(i.id)} onChange={() => change({ ...choice, ideas: flip(choice.ideas, i.id) })} />{i.text}{i.weekly ? ' · weekly' : ''}</label>)}
+      </details>
+      <label className="habit-check"><input type="checkbox" checked={choice.notes} onChange={() => change({ ...choice, notes: !choice.notes })} />Add the {NOTES.length} mindset notes at the bottom</label>
+      <div className="habit-row" role="group" aria-label="Month to print">{months.map((m) => <button type="button" key={m} aria-pressed={month === m} onClick={() => setMonth(m)}>{monthName(m, false)}</button>)}</div>
+      <button type="button" className="habit-primary" disabled={!rows.length} onClick={() => setOpen(true)}>{rows.length ? `Preview calendar · ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}` : 'Choose at least one'}</button>
+      {open && createPortal(
+        <div className="habit-print-overlay month-overlay" role="dialog" aria-modal="true" aria-label="Calendar preview">
+          <style>{'@media print { @page { size: A4 landscape; margin: 10mm; } }'}</style>
+          <div className="habit-print-toolbar"><button type="button" autoFocus onClick={() => setOpen(false)}>Close preview</button><button type="button" onClick={() => window.print()}>Print / Save as PDF</button><p>A4 landscape, 100%. Turn headers and footers off in the print dialog.</p></div>
+          <div className="month-scroll"><Page month={month} rows={rows} notes={choice.notes} /></div>
+        </div>, document.body)}
+    </section>
+  );
+}
