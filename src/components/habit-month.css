@@ -1,0 +1,32 @@
+/* .habit-month is doubled so these win over the lighter .habit-page button and heading styles. */
+.habit-month { margin: 20px 0; padding: 12px; color: var(--color-ink-1); background: var(--color-bg); border: 1px solid var(--color-line-2); }
+.habit-month.habit-month button { border-radius: 0; background: transparent; color: var(--color-ink-1); border: 1px solid var(--color-line-2); min-height: 44px; }
+.habit-month.habit-month button:disabled { opacity: .45; }
+.habit-month .hm-head { display: flex; align-items: center; justify-content: space-between; }
+.habit-month.habit-month .hm-head button { width: 48px; padding: 0; font-size: 22px; text-align: center; }
+.habit-month.habit-month h2 { margin: 0; font-size: 18px; }
+.habit-month.habit-month h3 { margin: 16px 0 8px; font: 500 12px/1.4 var(--font-mono); color: var(--color-ink-2); }
+.habit-month.habit-month .hm-empty { margin: 12px 0 4px; font-size: 13px; color: var(--color-ink-2); }
+.habit-month .hm-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; margin-top: 10px; }
+.habit-month .hm-letter { text-align: center; font: 11px/1.8 var(--font-mono); color: var(--color-ink-3); }
+.habit-month.habit-month .hm-day { min-height: 54px; min-width: 0; padding: 3px 2px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px; border-color: var(--color-line); }
+.habit-month.habit-month .hm-day[aria-pressed=true] { border-color: var(--color-ink-1); }
+.habit-month .hm-day > b { font: 500 12px/1.2 var(--font-mono); }
+.habit-month .hm-day[aria-current=date] > b { color: var(--color-amber); }
+.habit-month .hm-boxes { display: flex; flex-wrap: wrap; justify-content: center; gap: 1px; }
+.habit-month i { box-sizing: border-box; flex: none; display: grid; place-items: center; font-style: normal; border: 1px solid var(--color-line-2); color: var(--color-ink-3); }
+.habit-month .hm-boxes i { width: 13px; height: 13px; font: 500 8px/1 var(--font-mono); }
+.habit-month i.hm-done { background: var(--color-violet); border-color: var(--color-violet); color: var(--color-ink-1); }
+.habit-month i.hm-part { border-color: var(--color-violet); background: linear-gradient(135deg, var(--color-violet) 50%, #15151C 50%); color: var(--color-ink-1); }
+.habit-month i.hm-neutral { background: var(--color-line-2); }
+.habit-month i.hm-lapse, .habit-month i.hm-logged { border-color: var(--color-amber); color: var(--color-amber); }
+.habit-month i.hm-logged { border-style: dashed; }
+.habit-month i.hm-missed { border-color: var(--color-ink-3); }
+.habit-month .hm-day-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.habit-month.habit-month .hm-day-list button { width: 100%; padding: 6px 12px; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--color-panel); }
+.habit-month .hm-day-list i { width: 24px; height: 24px; font-size: 15px; border-color: var(--color-ink-3); }
+.habit-month .hm-day-list span { flex: 1; min-width: 0; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.habit-month .hm-day-list span b { font: 500 11px/1 var(--font-mono); color: var(--color-ink-3); margin-right: 4px; }
+.habit-month .hm-day-list small { flex: none; font: 11px/1.3 var(--font-mono); color: var(--color-ink-2); }
+@media (min-width: 700px) { .habit-month .hm-boxes i { width: 18px; height: 18px; font-size: 10px; } .habit-month.habit-month .hm-day { min-height: 76px; } }
+@media print { .habit-month { display: none; } }
