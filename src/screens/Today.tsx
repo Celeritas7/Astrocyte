@@ -13,7 +13,7 @@ import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } 
 import { Connectome, DendriteField, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
-export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, flagItem, record, onOpenFlag, onChallenge, onRight, onOpenRecord, onLookBack }: {
+export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, flagItem, record, onOpenFlag, onChallenge, onRight, onOpenRecord, onLookBack, onReview }: {
   scenario: Scenario;
   /** A ?day or ?data preview: everything below the location panel is sample data. */
   preview: boolean;
@@ -32,6 +32,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
   onRight: () => void;
   onOpenRecord: () => void;
   onLookBack: () => void;
+  onReview: () => void;
 }) {
   const d = todays[scenario];
   const flag = f1 ? f1Flag : d.flagId != null ? flags[d.flagId] : null;
@@ -77,6 +78,11 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       {!preview && <RecordStrip r={tally(record)} onOpen={onOpenRecord} />}
       <LocationPanel s={stays} a={reading} />
       {!preview && <Novelty n={novelty} loading={stays.loading} onLookBack={onLookBack} />}
+      {!preview && (
+        <button type="button" onClick={onReview} className="mt-6 flex min-h-12 w-full items-center justify-between gap-3 border border-line-2 px-3.5 text-left text-[13px] font-medium">
+          <span>Month review <span className="font-normal text-ink-3">· habits, new things, notes</span></span><span aria-hidden="true" className="text-ink-3">›</span>
+        </button>
+      )}
 
       {/* Everything below comes from data/mock.ts, apart from F1's row in the raster once it is real. */}
       <div className="mt-7 flex items-center justify-between gap-3 border-t border-line pt-3.5">

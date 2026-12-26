@@ -27,3 +27,4 @@
 .habit-page:not(.theme-plain) .habit-month i.hm-part,.habit-page:not(.theme-plain) .quick-log.quick-log .ql-strip .ql-part{color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,white) 50%,white 50%)}
 .habit-page>.month-look{margin:14px 0}
 .habit-page.theme-plain :is(.habit-primary,button.selected){color:white}
+.habit-page .habit-review{width:100%;min-height:48px;margin:12px 0}

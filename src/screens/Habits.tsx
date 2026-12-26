@@ -18,7 +18,7 @@ export { parseHabits };
 
 export function sheetMonth(month: string, offset: number) { const [year, m] = month.split('-').map(Number); const total = year * 12 + m - 1 + offset; return `${Math.floor(total / 12)}-${String(total % 12 + 1).padStart(2, '0')}`; }
 const statuses = (h: Habit) => h.kind === 'breaking' ? ['Resisted', 'Replacement used', 'Lapse', 'Not applicable'] : h.office ? ['Screen off confirmed', 'Missed', 'Not at office'] : ['Full', 'Partial', 'Rest', 'Missed'];
-export function Habits() {
+export function Habits({ onReview }: { onReview?: () => void } = {}) {
   const store = useHabits();
   const sync = useSyncState();
   const { data, setData, error } = store;
@@ -103,6 +103,7 @@ export function Habits() {
     <ThemePick choice={choice} change={changeChoice}/>
     {error && <p role="alert" className="habit-error">{error}</p>}
     <HabitMonth store={store} choice={choice} onOpen={(id, d) => { setSelected(id); openCheckIn(d); }}/>
+    {onReview && <button type="button" className="habit-review" onClick={onReview}>Month review ›</button>}
     <MonthSheet store={store} choice={choice} change={changeChoice}/>
     <label className="habit-field">Your habit<select value={habit.id} onChange={e => setSelected(e.target.value)}>{data.habits.map(h => <option value={h.id} key={h.id}>{h.name}</option>)}</select></label>
     <QuickLog store={store} history/>
