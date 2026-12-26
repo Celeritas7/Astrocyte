@@ -1,20 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getClient } from './supabase';
-import { CHANGED, FlagsNotSetUp, META, OtherAccount, syncOnce, type Remote, type Row } from './sync';
+import { BudgetNotSetUp, CHANGED, FlagsNotSetUp, META, OtherAccount, syncOnce, type Remote, type Row } from './sync';
 
-export type SyncStatus = 'off' | 'syncing' | 'synced' | 'failed' | 'setup' | 'other' | 'flags';
+export type SyncStatus = 'off' | 'syncing' | 'synced' | 'failed' | 'setup' | 'other' | 'flags' | 'budget';
 export interface SyncState { status: SyncStatus; at: number | null; now: () => void }
 const Context = createContext<SyncState>({ status: 'off', at: null, now: () => {} });
 export const SyncProvider = Context.Provider;
 export const useSyncState = () => useContext(Context);
 
 const time = (ms: number) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-export const syncLabel = (s: SyncState) => ((s.status === 'synced' || s.status === 'flags') && s.at ? `Synced ${time(s.at)}` : s.status === 'syncing' ? 'Syncing…' : s.status === 'off' ? 'This device' : 'Not synced');
+export const syncLabel = (s: SyncState) => (['synced', 'flags', 'budget'].includes(s.status) && s.at ? `Synced ${time(s.at)}` : s.status === 'syncing' ? 'Syncing…' : s.status === 'off' ? 'This device' : 'Not synced');
 export const syncText = (s: SyncState) => ({
   off: 'Habits are saved on this device. They sync when you are signed in and online.',
   syncing: 'Syncing habits and logs with your account…',
   synced: 'Habits and logs are saved on this device and in your account.',
-  flags: 'Habits and logs are saved in your account. The flag record is on this device only: run sql/astrocyte_items_flags_R3.sql in Supabase.',
+  flags: 'Habits and logs are saved in your account. The flag record and the explore budget are on this device only: run sql/astrocyte_items_budget_R4.sql in Supabase.',
+  budget: 'Habits and logs are saved in your account. The explore budget is on this device only: run sql/astrocyte_items_budget_R4.sql in Supabase.',
   failed: 'Saved on this device. The last sync did not go through; it will try again.',
   setup: 'Saved on this device only. Sync is not set up yet: run sql/astrocyte_items_R1.sql in Supabase.',
   other: 'Saved on this device only. These habits were synced with a different account, so they are not mixed with this one.',
@@ -66,7 +67,7 @@ export function useSync(user: string | null): SyncState {
         if (current.current === id) { setStatus('synced'); setAt(Date.now()); }
       } catch (e) {
         const code = (e as { code?: string }).code;
-        if (current.current === id && e instanceof FlagsNotSetUp) { setStatus('flags'); setAt(Date.now()); }
+        if (current.current === id && (e instanceof FlagsNotSetUp || e instanceof BudgetNotSetUp)) { setStatus(e instanceof BudgetNotSetUp ? 'budget' : 'flags'); setAt(Date.now()); }
         else if (current.current === id) setStatus(e instanceof OtherAccount ? 'other' : code === 'PGRST205' || code === '42P01' ? 'setup' : 'failed');
       }
     } while (again.current);

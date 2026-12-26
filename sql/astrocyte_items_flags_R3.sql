@@ -1,4 +1,4 @@
--- Astrocyte R3 · the flag record. Run once in Supabase → SQL Editor, after R1. Safe to run again.
+-- Astrocyte R3 · the flag record. Run once in Supabase → SQL Editor, after R1. Safe to run again until R4 has been run; after R4 it is not needed.
 -- astrocyte_items accepted four kinds of rows. This adds a fifth, 'flag'. No row, policy or other table changes.
 
 alter table public.astrocyte_items

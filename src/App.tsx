@@ -95,7 +95,7 @@ export default function App() {
   } else if (tab === 'log') {
     screen = <Log />;
   } else {
-    screen = <Budget />;
+    screen = <Budget userId={stays.userId} />;
   }
 
   return (
