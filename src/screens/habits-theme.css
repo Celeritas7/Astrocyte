@@ -1,0 +1,29 @@
+/* The Habits page in the colours chosen for the printed sheets (.theme-* in month-sheet.css). Plain keeps the original look.
+   The two dark panels read the app's colour tokens, so they are recoloured by giving those tokens new values here only. */
+.habit-page:not(.theme-plain){--soft:color-mix(in srgb,var(--ink) 74%,white);background:var(--weekend);color:var(--ink)}
+.habit-page.theme-sunrise{--accent:#8a4f08}
+.habit-page:not(.theme-plain) h1{color:var(--accent);font-family:var(--title)}
+.habit-page:not(.theme-plain) :is(.habit-card h2,.habit-program h2){color:var(--accent)}
+.habit-page:not(.theme-plain) :is(.habit-muted,.habit-eyebrow,.month-privacy,.routine-kicker,.routine-heading p,.routine-date,.routine-outcome,.routine-footnote,.routine-weekday){color:var(--soft)}
+.habit-page:not(.theme-plain) :is(.habit-card,.habit-start,.routine-track,.routine-day,.routine-placeholder){border-color:var(--line)}
+.habit-page:not(.theme-plain) button{border-color:var(--line);color:var(--ink)}
+.habit-page:not(.theme-plain) button:hover{border-color:var(--accent)}
+.habit-page:not(.theme-plain) :is(.habit-field input,.habit-field select,.habit-field textarea){border-color:var(--line);color:var(--ink)}
+.habit-page:not(.theme-plain) input[type=checkbox]{accent-color:var(--accent)}
+.habit-page:not(.theme-plain) .habit-view-switch{background:color-mix(in srgb,var(--accent) 16%,white)}
+.habit-page:not(.theme-plain) .habit-tip{background:var(--weekend);border-color:var(--accent)}
+.habit-page:not(.theme-plain) :is(button.selected,.habit-primary){background:var(--accent)!important;border-color:var(--accent);color:white}
+.habit-page:not(.theme-plain) :is(.month-look,.month-card .habit-row) button[aria-pressed=true],.habit-page:not(.theme-plain) .habit-start button{background:var(--accent);border-color:var(--accent);color:white}
+.habit-page:not(.theme-plain) .routine-day.is-today{outline-color:var(--accent)}
+.habit-page:not(.theme-plain) :is(.routine-placeholder,.routine-day.rest){background:var(--weekend)}
+.habit-page:not(.theme-plain) .routine-day.done{background:color-mix(in srgb,var(--accent) 10%,white);border-color:var(--accent)}
+.habit-page:not(.theme-plain) .routine-circle.checked,.habit-page:not(.theme-plain) .routine-track>span.complete{background:var(--accent);border-color:var(--accent)}
+.habit-page:not(.theme-plain) .routine-track>b{background:var(--ink)}
+.habit-page:not(.theme-plain) .habit-delete{color:#b3261e;border-color:#b3261e}
+
+.habit-page:not(.theme-plain) :is(.habit-month,.quick-log){--color-bg:#fff;--color-panel:var(--weekend);--color-line:color-mix(in srgb,var(--line) 45%,white);--color-line-2:var(--line);--color-ink-1:var(--ink);--color-ink-2:var(--soft);--color-ink-3:var(--soft);--color-violet:var(--accent);--color-violet-ink:var(--accent);--color-amber:#8a5200}
+.habit-page:not(.theme-plain) .habit-month i{border-radius:var(--round)}
+.habit-page:not(.theme-plain) .habit-month i.hm-done{color:white}
+.habit-page:not(.theme-plain) .habit-month i.hm-part,.habit-page:not(.theme-plain) .quick-log.quick-log .ql-strip .ql-part{color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 45%,white) 50%,white 50%)}
+.habit-page>.month-look{margin:14px 0}
+.habit-page.theme-plain :is(.habit-primary,button.selected){color:white}

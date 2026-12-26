@@ -113,5 +113,9 @@ cells.forEach((c, i) => assert.equal(c.classList.contains('weekend'), i % 7 > 4)
 await act(() => one('Close preview').click()); await pick('table'); await act(() => button('Preview printable sheet').click());
 for (const r of stack().querySelectorAll('tbody tr')) assert.equal(r.classList.contains('weekend'), new Date(`${r.firstChild.textContent}T12:00:00`).getDay() % 6 === 0);
 const saved = JSON.parse(localStorage.getItem('astrocyte.sheet.v1')); assert.deepEqual([saved.theme, saved.weekends, saved.size], ['sea', 'hide', 'a5']);
-console.log('PASS: the one-habit sheet has the same themes, sizes and weekend choice.');
+await act(() => one('Close preview').click());
+const page = document.querySelector('.habit-page'); assert.ok(page.classList.contains('theme-sea'), 'the page follows the sheet');
+await act(() => [...page.querySelector(':scope > .month-look').children].find((b) => b.textContent === 'Plain').click());
+assert.ok(page.classList.contains('theme-plain')); assert.equal(JSON.parse(localStorage.getItem('astrocyte.sheet.v1')).theme, 'plain');
+console.log('PASS: the Habits page and the one-habit sheet share the themes, sizes and weekend choice.');
 process.exit(0);

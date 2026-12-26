@@ -52,9 +52,10 @@ interface LookProps { choice: SheetChoice; change: (c: SheetChoice) => void }
 export const ThemePick = ({ choice, change }: LookProps) => <div className="habit-row month-look" role="group" aria-label="Theme">{THEMES.map(([k, l]) => <button type="button" key={k} aria-pressed={choice.theme === k} onClick={() => change({ ...choice, theme: k })}><i className={`theme-${k}`} aria-hidden="true" />{l}</button>)}</div>;
 export const WeekendPick = ({ choice, change }: LookProps) => <div className="habit-row month-look" role="group" aria-label="Weekends"><span>Weekends</span>{WEEKENDS.map(([k, l]) => <button type="button" key={k} aria-pressed={choice.weekends === k} onClick={() => change({ ...choice, weekends: k })}>{l}</button>)}</div>;
 
-function Look({ choice, change }: LookProps) {
+/** The Habits page has its own theme buttons at the top, so only the preview repeats them. */
+function Look({ choice, change, theme = false }: LookProps & { theme?: boolean }) {
   return <>
-    <ThemePick choice={choice} change={change} />
+    {theme && <ThemePick choice={choice} change={change} />}
     <div className="habit-row month-look" role="group" aria-label="Paper size">{SIZES.map((s) => <button type="button" key={s.id} aria-pressed={choice.size === s.id} onClick={() => change({ ...choice, size: s.id })}>{s.label}</button>)}
       <button type="button" aria-pressed={choice.size === 'custom'} onClick={() => change({ ...choice, size: 'custom' })}>Custom</button></div>
     {choice.size === 'custom' && <div className="habit-row month-look month-custom">{(['Width', 'Height'] as const).map((l, i) => <label key={l}>{l} mm<input type="number" inputMode="numeric" min={SIDE[0]} max={SIDE[1]} defaultValue={choice.custom[i]}
@@ -105,7 +106,7 @@ export function MonthSheet({ store, choice, change }: { store: HabitStore; choic
       {open && createPortal(
         <div className="habit-print-overlay month-overlay" role="dialog" aria-modal="true" aria-label="Calendar preview">
           <style>{`@media print { @page { size: ${size.page}; margin: ${10 * size.scale}mm; } }`}</style>
-          <div className="habit-print-toolbar"><button type="button" autoFocus onClick={() => setOpen(false)}>Close preview</button><button type="button" onClick={() => window.print()}>Print / Save as PDF</button>{fit < 1 && <button type="button" aria-pressed={close} onClick={() => setClose(!close)}>{close ? 'Whole page' : 'Zoom in'}</button>}<Look choice={choice} change={change} /><p>{two ? 'This month and the next one, to cut apart. ' : ''}In the print dialog choose {size.paper}{choice.size === 'custom' ? ', landscape' : ''}, 100%, headers and footers off.{choice.theme === 'plain' ? '' : ' Colours need "Background graphics" on.'}{size.scale < 0.65 ? ' On paper this small the print is very fine.' : ''}</p></div>
+          <div className="habit-print-toolbar"><button type="button" autoFocus onClick={() => setOpen(false)}>Close preview</button><button type="button" onClick={() => window.print()}>Print / Save as PDF</button>{fit < 1 && <button type="button" aria-pressed={close} onClick={() => setClose(!close)}>{close ? 'Whole page' : 'Zoom in'}</button>}<Look theme choice={choice} change={change} /><p>{two ? 'This month and the next one, to cut apart. ' : ''}In the print dialog choose {size.paper}{choice.size === 'custom' ? ', landscape' : ''}, 100%, headers and footers off.{choice.theme === 'plain' ? '' : ' Colours need "Background graphics" on.'}{size.scale < 0.65 ? ' On paper this small the print is very fine.' : ''}</p></div>
           <div className="month-scroll"><div className={`month-stack theme-${choice.theme}${size.scale < 0.8 ? ' small' : ''}${choice.weekends === 'light' ? ' weekends-light' : ''}`} style={{ '--fit': close ? 1 : fit, '--scale': size.scale, '--wide': size.wide, '--extra': `${size.extra}mm` } as CSSProperties}>
             {(two ? [month, nextMonth(month)] : [month]).map((m) => <Sheet key={m} month={m} rows={rows} notes={choice.notes} weekends={weekends} />)}
           </div></div>

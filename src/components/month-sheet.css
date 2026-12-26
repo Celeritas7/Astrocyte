@@ -70,6 +70,8 @@
 .weekends-light .month-paper.habit-paper td.weekend{background:none}
 .weekends-light td.weekend>*{opacity:.35}
 .weekends-light .month-paper.habit-paper:not(.month-wall) td.weekend{background:#ececef}
+.month-look button[aria-pressed=true] i{box-shadow:0 0 0 2px white}
+.habit-card .habit-row+.habit-row{margin-top:10px}
 .month-look>span{align-self:center;font-weight:600;min-width:80px}
 .month-custom label{display:flex;align-items:center;gap:8px;font-size:13px}.month-custom input{width:84px;min-height:44px;padding:0 10px;font-size:16px;color:#17171c;background:white;border:1px solid #8f96a2}.month-custom small{align-self:center}
 
