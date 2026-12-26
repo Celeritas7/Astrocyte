@@ -98,4 +98,24 @@ await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, 
 assert.equal(card().querySelectorAll('fieldset .habit-check').length, 3, 'a ticked idea is not listed twice');
 assert.equal(new Set(M.sheetRows(stored(), M.readChoice({ ideas: ['water'] }), true).map((r) => r.key)).size, 3);
 console.log('PASS: weekends, themes, preset and custom paper sizes, wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
+
+// The one-habit sheet uses the same choices.
+await act(() => button('Print sheet').click());
+const format = [...document.querySelectorAll('label')].find((l) => l.textContent.startsWith('Sheet format')).querySelector('select');
+const pick = (v) => act(() => { format.value = v; format.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
+await pick('calendar'); await act(() => button('Preview printable sheet').click());
+const one = (t) => [...document.querySelectorAll('.habit-print-toolbar button')].find((b) => b.textContent === t), stack = () => document.querySelector('.habit-paper-stack');
+await act(() => one('Sea').click()); await act(() => one('Hide').click()); await act(() => one('A5').click());
+assert.ok(stack().classList.contains('theme-sea') && stack().classList.contains('weekends-hide'));
+assert.match(document.querySelector('.habit-print-overlay style').textContent, /size: A5 landscape/);
+const cells = [...stack().querySelectorAll('.print-calendar-grid > *')]; assert.equal(cells.length % 7, 0);
+cells.forEach((c, i) => assert.equal(c.classList.contains('weekend'), i % 7 > 4));
+await act(() => one('Close preview').click()); await pick('table'); await act(() => button('Preview printable sheet').click());
+for (const r of stack().querySelectorAll('tbody tr')) assert.equal(r.classList.contains('weekend'), new Date(`${r.firstChild.textContent}T12:00:00`).getDay() % 6 === 0);
+const saved = JSON.parse(localStorage.getItem('astrocyte.sheet.v1')); assert.deepEqual([saved.theme, saved.weekends, saved.size], ['sea', 'hide', 'a5']);
+await act(() => one('Close preview').click());
+const page = document.querySelector('.habit-page'); assert.ok(page.classList.contains('theme-sea'), 'the page follows the sheet');
+await act(() => [...page.querySelector(':scope > .month-look').children].find((b) => b.textContent === 'Plain').click());
+assert.ok(page.classList.contains('theme-plain')); assert.equal(JSON.parse(localStorage.getItem('astrocyte.sheet.v1')).theme, 'plain');
+console.log('PASS: the Habits page and the one-habit sheet share the themes, sizes and weekend choice.');
 process.exit(0);
