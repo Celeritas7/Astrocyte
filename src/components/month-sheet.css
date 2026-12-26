@@ -1,24 +1,35 @@
-/* One A4 landscape page: habits down, days across. Lines only, because printers leave backgrounds out. */
+/* One landscape page. Drawn for A4 and scaled to the other sizes. Lines carry the meaning; colour is only decoration, because some printers leave backgrounds out. */
+.theme-plain{--ink:#17171c;--line:#8f96a2;--accent:#17171c;--head:transparent;--head-ink:#17171c;--weekend:transparent;--round:0;--title:inherit}
+.theme-violet{--ink:#1d1230;--line:#a58cc0;--accent:#7a35ab;--head:#7a35ab;--head-ink:#fff;--weekend:#f4edf9;--round:0;--title:var(--font-mono)}
+.theme-garden{--ink:#173c36;--line:#8fb3a3;--accent:#2f6b57;--head:#dcece4;--head-ink:#173c36;--weekend:#f1f8f4;--round:30%;--title:inherit}
+.theme-sunrise{--ink:#4a2c0a;--line:#d3ae7c;--accent:#b36a12;--head:#fbe6c8;--head-ink:#4a2c0a;--weekend:#fef7ec;--round:50%;--title:Georgia,"Noto Serif",serif}
+.theme-sea{--ink:#0f2f4a;--line:#8aabc6;--accent:#1f5f91;--head:#1f5f91;--head-ink:#fff;--weekend:#eaf3fa;--round:30%;--title:Georgia,"Noto Serif",serif}
+.month-look{flex-wrap:wrap}.month-look button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.month-look i{width:16px;height:16px;border:2px solid var(--accent);background:var(--head);border-radius:var(--round)}
+.habit-print-toolbar .month-look{width:100%;display:flex;gap:6px;margin:0}.habit-print-toolbar button[aria-pressed=true]{background:#1c2c4c;color:white;border-color:#1c2c4c}
+.month-stack{width:1047px;zoom:var(--fit);-webkit-print-color-adjust:exact;print-color-adjust:exact}.month-paper+.month-paper.habit-paper{border-top:1px dashed #8f96a2}
 .month-card fieldset{border:0;padding:0;margin:0 0 8px;min-width:0}.month-card legend{font-weight:700;padding:0}
 .month-card .habit-check{min-height:44px;margin:0}.month-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
 .month-card .month-privacy{color:#53698b;font-size:13px}.month-card .habit-row button{min-height:44px}
 .month-card .habit-row button[aria-pressed=true]{background:#1c2c4c;border-color:#1c2c4c;color:white}
 .month-card .habit-primary{min-height:48px;margin-top:12px}.month-card .habit-primary:disabled{opacity:.5}
 .month-scroll{max-width:1047px;margin:auto;overflow-x:auto}
-.month-paper.habit-paper{box-sizing:border-box;width:1047px;max-width:none;min-height:0;padding:0 0 12px;margin:0;background:white;color:#17171c}
-.month-paper.habit-paper h1{font-size:24px;margin:0 0 10px;padding:12px 12px 0}
+.month-paper.habit-paper{box-sizing:border-box;width:1047px;max-width:none;min-height:0;padding:0 0 12px;margin:0;background:white;color:var(--ink)}
+.month-paper.habit-paper h1{font-family:var(--title);color:var(--accent);font-size:24px;margin:0 0 10px;padding:12px 12px 0}
 .month-paper.habit-paper table{width:100%;table-layout:fixed;border-collapse:collapse}
 .month-paper col.month-name{width:235px}
-.month-paper.habit-paper th,.month-paper.habit-paper td{border:1px solid #8f96a2;padding:0;background:none;vertical-align:middle}
-.month-paper.habit-paper thead th{font-size:11px;font-weight:700;text-align:center;line-height:1.25;padding:4px 0}
-.month-paper thead th span{display:block;font-weight:400}.month-paper.habit-paper thead th.weekend{color:#6b7280;font-style:italic}
+.month-paper.habit-paper th,.month-paper.habit-paper td{border:1px solid var(--line);padding:0;background:none;vertical-align:middle}
+.month-paper.habit-paper thead th{font-size:11px;font-weight:700;text-align:center;line-height:1.25;padding:4px 0;background:var(--head);color:var(--head-ink)}
+.month-paper thead th span{display:block;font-weight:400}.month-paper.habit-paper thead th.weekend{font-style:italic}
+.month-paper.habit-paper td.weekend{background:var(--weekend)}
 .month-paper.habit-paper thead th:first-child,.month-paper.habit-paper tbody th{text-align:left;padding:3px 8px}
-.month-paper.habit-paper tbody th{font-size:13px;font-weight:600;line-height:1.2}.month-paper small{display:block;font-size:10px;font-weight:400;color:#555b66}
+.month-paper.habit-paper tbody th{font-size:13px;font-weight:600;line-height:1.2}.month-paper small{display:block;font-size:10px;font-weight:400;opacity:.75}
 .month-paper tbody tr{height:32px;break-inside:avoid}
-.month-paper.habit-paper .monday{border-left:2.5px solid #17171c}
+.month-paper.habit-paper .monday{border-left:2.5px solid var(--accent)}
 .month-notes{margin-top:14px;padding:0 12px;font-size:12px}.month-paper .month-notes ul{display:grid;grid-template-columns:1fr 1fr;gap:3px 24px;margin:5px 0 0;padding-left:16px;list-style:disc}
 @media print{
- .month-scroll{overflow:visible;max-width:none}
+ .month-scroll{overflow:visible;max-width:none}.month-stack{width:auto;zoom:1}
+ .month-paper.habit-paper{zoom:var(--scale)}.month-paper+.month-paper.habit-paper{margin-top:4mm;padding-top:4mm}
  .month-paper.habit-paper{width:277mm;padding:0}.month-paper.habit-paper h1{font-size:20px;padding:0;margin:0 0 3mm}
  .month-paper col.month-name{width:68mm}
  /* Few rows get taller boxes; about 16 rows still fit on the page. */
@@ -35,7 +46,7 @@
 .month-paper.month-wall.habit-paper td{height:92px;padding:4px 5px;vertical-align:top}
 .month-wall td>strong{display:block;font-size:13px;line-height:1.2}
 .wall-boxes{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
-.wall-boxes span{box-sizing:border-box;width:21px;height:21px;display:grid;place-items:center;border:1px solid #6b7280;font-size:9px;color:#8f96a2}
+.wall-boxes span{box-sizing:border-box;width:21px;height:21px;display:grid;place-items:center;border:1px solid var(--accent);border-radius:var(--round);background:white;font-size:9px;color:#8f96a2}
 .many .wall-boxes span{width:19px;height:19px}
 @media print{
  .month-paper .wall-key{padding:0;margin:0 0 2.5mm;font-size:10.5px;gap:.3mm 5mm}
@@ -43,4 +54,13 @@
  .month-paper.month-wall.habit-paper td{height:calc(126mm / var(--weeks));padding:.8mm 1mm}
  .month-wall td>strong{font-size:10px}
  .wall-boxes{gap:.6mm;margin-top:.4mm}.wall-boxes span{width:6.5mm;height:6.5mm;font-size:8px}.many .wall-boxes span{width:5.2mm;height:5.2mm}
+}
+
+/* Small paper: a little more type, so it stays readable after scaling. */
+@media print{
+ .small .month-paper.habit-paper tbody th,.small .month-paper .wall-key{font-size:13px}.small .month-paper small{font-size:10.5px}
+ .small .month-paper.habit-paper thead th,.small .month-notes{font-size:12px}.small .month-wall td>strong{font-size:12px}.small .wall-boxes span{font-size:10px}
+ .small .month-wall .wall-key{font-size:12px}
+ .small .month-paper.many .wall-key{font-size:11px}.small .many .wall-boxes span{font-size:9px;width:4.7mm;height:4.7mm}.small .month-paper.month-wall.many.habit-paper td{height:calc(118mm / var(--weeks));padding-block:.5mm}
+ .small .many>.month-notes{margin-top:2.5mm;font-size:11px}
 }

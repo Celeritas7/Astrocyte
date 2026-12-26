@@ -18,7 +18,7 @@ for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) {
 assert.equal(M.sheetDays('2027-01')[0].letter, 'F');
 assert.equal(M.sheetStart('2026-12-26'), '2027-01'); assert.equal(M.sheetStart('2026-12-10'), '2026-12'); assert.equal(M.sheetStart('2027-02-28'), '2027-03');
 assert.equal(new Set(M.IDEAS.map((i) => i.id)).size, M.IDEAS.length);
-assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows' });
+assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4' });
 console.log('PASS: days, weekly boxes and month choice for three years.');
 
 const h = (id, name, alias, kind = 'making') => ({ id, name, alias, kind, issue: '', trigger: '', action: '', suggestion: '', office: false, entries: {} });
@@ -51,6 +51,17 @@ await act(() => button('Close preview').click()); await act(() => button('Calend
 assert.equal(paper().querySelectorAll('.wall-key li').length, 3); assert.equal(paper().querySelectorAll('td strong').length, days); assert.equal(paper().querySelectorAll('.wall-boxes span').length, days * 3);
 await act(() => button('Close preview').click());
 
+const css = () => document.querySelector('.month-overlay style').textContent;
+assert.equal(M.readChoice({ theme: 'neon', size: 'a9' }).theme, 'plain'); assert.equal(M.readChoice({ size: 'a9' }).size, 'a4');
+for (const s of M.SIZES) { const [w, t] = s.page.split(' ').map(parseFloat), n = s.id === 'a5x2' ? 2 : 1; assert.ok(277 * s.scale <= w - 20 * s.scale + 0.5 && 190 * s.scale * n <= t - 20 * s.scale + 0.5, `${s.id} fits`); }
+await act(() => button('Preview calendar').click());
+const inPreview = (t) => [...document.querySelectorAll('.month-overlay button')].find((b) => b.textContent === t);
+assert.match(css(), /297mm 210mm/); await act(() => inPreview('Garden').click()); await act(() => inPreview('A3').click());
+assert.match(css(), /420mm 297mm/); assert.ok(document.querySelector('.month-stack.theme-garden'));
+await act(() => inPreview('2 on A4').click()); assert.match(css(), /210mm 297mm/); assert.equal(document.querySelectorAll('.month-paper').length, 2);
+assert.equal(JSON.parse(localStorage.getItem('astrocyte.sheet.v1')).theme, 'garden');
+await act(() => inPreview('Close preview').click());
+
 // Ticking in the app
 for (const m of ['2026-02', '2027-01', '2027-08']) { const c = M.monthCells(m); assert.equal(c.length % 7, 0); assert.equal(new Date(`${m}-01T12:00:00`).getDay(), (c.indexOf(1) + 1) % 7); }
 const D = '2026-12-10', mk = h('a', 'Walk', 'A'), br = h('b', 'Sweets', 'B', 'breaking');
@@ -72,5 +83,5 @@ assert.match(cal().querySelector('[aria-current=date]').getAttribute('aria-label
 await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, {}); assert.equal(stored().filter((x) => x.id === 'idea-water').length, 1);
 assert.equal(card().querySelectorAll('fieldset .habit-check').length, 3, 'a ticked idea is not listed twice');
 assert.equal(new Set(M.sheetRows(stored(), M.readChoice({ ideas: ['water'] }), true).map((r) => r.key)).size, 3);
-console.log('PASS: wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
+console.log('PASS: themes and paper sizes, wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
 process.exit(0);

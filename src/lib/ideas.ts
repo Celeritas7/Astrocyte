@@ -24,12 +24,26 @@ export const NOTES = [
   'Change your environment, change your life',
 ];
 
+/** Looks of the printed page; the colours and shapes are in month-sheet.css. */
+export const THEMES = [['plain', 'Plain'], ['violet', 'Violet'], ['garden', 'Garden'], ['sunrise', 'Sunrise'], ['sea', 'Sea']] as const;
+/** `scale` is against A4. All sizes have the same shape, so the same page fits each of them. */
+export const SIZES = [
+  { id: 'a3', label: 'A3', paper: 'A3 landscape', page: '420mm 297mm', scale: 1.414 },
+  { id: 'a4', label: 'A4', paper: 'A4 landscape', page: '297mm 210mm', scale: 1 },
+  { id: 'b5', label: 'B5', paper: 'B5 (JIS) landscape', page: '257mm 182mm', scale: 0.865 },
+  { id: 'a5', label: 'A5', paper: 'A5 landscape', page: '210mm 148mm', scale: 0.704 },
+  { id: 'a5x2', label: '2 on A4', paper: 'A4 portrait', page: '210mm 297mm', scale: 0.704 },
+] as const;
+export type Theme = (typeof THEMES)[number][0];
+export type Size = (typeof SIZES)[number]['id'];
+
 export const SHEET_KEY = 'astrocyte.sheet.v1';
-export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar' }
+export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size }
 export function readChoice(x: unknown): SheetChoice {
   const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetChoice>;
   const list = (l: unknown) => (Array.isArray(l) ? l.filter((s): s is string => typeof s === 'string') : []);
-  return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows' };
+  return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows',
+    theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: SIZES.find((s) => s.id === v.size)?.id ?? 'a4' };
 }
 /** An idea becomes a habit the first time it is ticked in the app. A fixed id, so two devices make the same one. */
 export const ideaHabitId = (id: string) => `idea-${id}`;

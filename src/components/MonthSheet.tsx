@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { useBackLayer } from '../lib/backStack';
 import { today, type HabitStore } from '../lib/habits';
-import { IDEAS, NOTES, monthCells, named, nextMonth, sheetDays, sheetRows, sheetStart, weekSpans, type SheetChoice, type SheetRow } from '../lib/ideas';
+import { IDEAS, NOTES, SIZES, THEMES, monthCells, named, nextMonth, sheetDays, sheetRows, sheetStart, weekSpans, type SheetChoice, type SheetRow } from '../lib/ideas';
 import './month-sheet.css';
 
 const monthName = (m: string, year = true) => new Date(Number(m.slice(0, 4)), Number(m.slice(5)) - 1, 1, 12).toLocaleDateString('en-GB', { month: 'long', ...(year ? { year: 'numeric' } : {}) });
@@ -19,7 +19,7 @@ function CalendarPage({ month, rows, notes }: { month: string; rows: SheetRow[];
       <table>
         <thead><tr>{['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>
         <tbody>{Array.from({ length: cells.length / 7 }, (_, w) => <tr key={w}>{cells.slice(w * 7, w * 7 + 7).map((n, i) => (
-          <td key={i}>{n && <><strong>{n}</strong><div className="wall-boxes">{rows.map((r, j) => <span key={r.key}>{j + 1}</span>)}</div></>}</td>
+          <td key={i} className={i > 4 ? 'weekend' : ''}>{n && <><strong>{n}</strong><div className="wall-boxes">{rows.map((r, j) => <span key={r.key}>{j + 1}</span>)}</div></>}</td>
         ))}</tr>)}</tbody>
       </table>
       {notes && <Notes />}
@@ -37,7 +37,7 @@ function RowsPage({ month, rows, notes }: { month: string; rows: SheetRow[]; not
         <thead><tr><th scope="col">Tick when done</th>{days.map((d) => <th key={d.n} scope="col" className={`${d.monday ? 'monday' : ''} ${d.weekend ? 'weekend' : ''}`}><span>{d.letter}</span>{d.n}</th>)}</tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.key}><th scope="row">{r.text}{r.weekly && <small>once a week</small>}{r.breaking && <small>tick = held off</small>}</th>
-            {r.weekly ? weeks.map((n, i) => <td key={i} colSpan={n} className={`week ${i ? 'monday' : ''}`} />) : days.map((d) => <td key={d.n} className={d.monday ? 'monday' : ''} />)}
+            {r.weekly ? weeks.map((n, i) => <td key={i} colSpan={n} className={`week ${i ? 'monday' : ''}`} />) : days.map((d) => <td key={d.n} className={`${d.monday ? 'monday' : ''} ${d.weekend ? 'weekend' : ''}`} />)}
           </tr>
         ))}</tbody>
       </table>
@@ -46,12 +46,22 @@ function RowsPage({ month, rows, notes }: { month: string; rows: SheetRow[]; not
   );
 }
 
+function Look({ choice, change }: { choice: SheetChoice; change: (c: SheetChoice) => void }) {
+  return <>
+    <div className="habit-row month-look" role="group" aria-label="Theme">{THEMES.map(([k, l]) => <button type="button" key={k} aria-pressed={choice.theme === k} onClick={() => change({ ...choice, theme: k })}><i className={`theme-${k}`} aria-hidden="true" />{l}</button>)}</div>
+    <div className="habit-row month-look" role="group" aria-label="Paper size">{SIZES.map((s) => <button type="button" key={s.id} aria-pressed={choice.size === s.id} onClick={() => change({ ...choice, size: s.id })}>{s.label}</button>)}</div>
+  </>;
+}
+
 /** Choose habits and ideas, print one page for the month, tick with a pen. Nothing here has to be logged in the app. */
 export function MonthSheet({ store, choice, change }: { store: HabitStore; choice: SheetChoice; change: (c: SheetChoice) => void }) {
   const { data, setData } = store;
   const day = today(), months = [day.slice(0, 7), nextMonth(day)];
   const [month, setMonth] = useState(() => sheetStart(day));
   const [open, setOpen] = useState(false);
+  const [close, setClose] = useState(false);
+  const [width, setWidth] = useState(window.innerWidth);
+  useEffect(() => { const f = () => setWidth(window.innerWidth); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
   useBackLayer(open, () => setOpen(false));
   useEffect(() => {
     if (!open) return;
@@ -62,6 +72,8 @@ export function MonthSheet({ store, choice, change }: { store: HabitStore; choic
   }, [open, month]);
 
   const own = named(data.habits), rows = sheetRows(data.habits, choice, data.privacy.realName);
+  const size = SIZES.find((s) => s.id === choice.size)!, two = size.id === 'a5x2';
+  const fit = Math.min(1, (width - 20) / 1047), Sheet = choice.layout === 'calendar' ? CalendarPage : RowsPage;
   const flip = (l: string[], id: string) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
 
   return (
@@ -78,12 +90,15 @@ export function MonthSheet({ store, choice, change }: { store: HabitStore; choic
       <label className="habit-check"><input type="checkbox" checked={choice.notes} onChange={() => change({ ...choice, notes: !choice.notes })} />Add the {NOTES.length} mindset notes at the bottom</label>
       <div className="habit-row" role="group" aria-label="Page layout">{([['rows', 'Rows'], ['calendar', 'Calendar']] as const).map(([k, l]) => <button type="button" key={k} aria-pressed={choice.layout === k} onClick={() => change({ ...choice, layout: k })}>{l}</button>)}</div>
       <div className="habit-row" role="group" aria-label="Month to print">{months.map((m) => <button type="button" key={m} aria-pressed={month === m} onClick={() => setMonth(m)}>{monthName(m, false)}</button>)}</div>
+      <Look choice={choice} change={change} />
       <button type="button" className="habit-primary" disabled={!rows.length} onClick={() => setOpen(true)}>{rows.length ? `Preview calendar · ${rows.length} ${rows.length === 1 ? 'habit' : 'habits'}` : 'Choose at least one'}</button>
       {open && createPortal(
         <div className="habit-print-overlay month-overlay" role="dialog" aria-modal="true" aria-label="Calendar preview">
-          <style>{'@media print { @page { size: A4 landscape; margin: 10mm; } }'}</style>
-          <div className="habit-print-toolbar"><button type="button" autoFocus onClick={() => setOpen(false)}>Close preview</button><button type="button" onClick={() => window.print()}>Print / Save as PDF</button><p>A4 landscape, 100%. Turn headers and footers off in the print dialog.</p></div>
-          <div className="month-scroll">{choice.layout === 'calendar' ? <CalendarPage month={month} rows={rows} notes={choice.notes} /> : <RowsPage month={month} rows={rows} notes={choice.notes} />}</div>
+          <style>{`@media print { @page { size: ${size.page}; margin: ${10 * size.scale}mm; } }`}</style>
+          <div className="habit-print-toolbar"><button type="button" autoFocus onClick={() => setOpen(false)}>Close preview</button><button type="button" onClick={() => window.print()}>Print / Save as PDF</button>{fit < 1 && <button type="button" aria-pressed={close} onClick={() => setClose(!close)}>{close ? 'Whole page' : 'Zoom in'}</button>}<Look choice={choice} change={change} /><p>{two ? 'This month and the next one, to cut apart. ' : ''}In the print dialog choose {size.paper}, 100%, headers and footers off.{choice.theme === 'plain' ? '' : ' Colours need "Background graphics" on.'}</p></div>
+          <div className="month-scroll"><div className={`month-stack theme-${choice.theme}${size.scale < 0.8 ? ' small' : ''}`} style={{ '--fit': close ? 1 : fit, '--scale': size.scale } as CSSProperties}>
+            {(two ? [month, nextMonth(month)] : [month]).map((m) => <Sheet key={m} month={m} rows={rows} notes={choice.notes} />)}
+          </div></div>
         </div>, document.body)}
     </section>
   );
