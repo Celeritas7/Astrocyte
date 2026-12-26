@@ -145,6 +145,25 @@ test('a normal day does not change', () => {
   assert.deepEqual(v.map((x) => x.slice(0, 2)), [['Home', '00:00'], ['Office', '09:00'], ['Corner shop', '18:20'], ['Home', '18:45']]);
   assert.deepEqual(v.slice(0, 3).map((x) => x[2]), ['08:10', '18:10', '18:30']);
 });
+test('a phone that went silent at a place: one stay for arrivals and routes, the silence stays unrecorded', () => {
+  const list = (v) => v.map((x) => [x.name, x.start, x.end]), t = (h) => Date.parse(jst(FRI, h));
+  const cut = [stay(FRI, '9:00', '11:00', 'cafe'), stay(FRI, '14:00', '15:00', 'cafe')], v = A.toVisits(cut, night);
+  assert.equal(v.length, 2, 'the 3 silent hours are not filled in'); assert.deepEqual(list(A.joinSilent(v)), [['Cafe Mori', t('9:00'), t('15:00')]]);
+  assert.equal(v[0].end, t('11:00'), 'the parts are left as they were');
+  const n = (a) => A.joinSilent(A.toVisits(a, night)).length;
+  assert.equal(n([stay(FRI, '0:00', '1:00', 'home'), stay(FRI, '13:01', '15:00', 'home')]), 2, 'over 12 hours is not joined');
+  assert.equal(n([stay(FRI, '9:00', '10:00', null), stay(FRI, '12:00', '13:00', null)]), 2, 'unnamed stops may be different places');
+  assert.equal(n([stay(FRI, '9:00', '10:00', 'cafe'), stay(FRI, '10:30', '11:00', 'shop'), stay(FRI, '11:30', '13:00', 'cafe')]), 3, 'somewhere else in between');
+});
+test('silence does not change the route, nor invent an arrival', () => {
+  // The office stay ends in a gap at 17:00 and comes back for its last 10 minutes.
+  const split = (s) => (s.place_id !== 'office' ? [s] : [{ ...s, until: new Date(Date.parse(s.until) - 70 * 60000).toISOString() }, { ...s, since: new Date(Date.parse(s.until) - 10 * 60000).toISOString() }]);
+  const whole = days(FRI, 14, (d, i) => ({ leave: times[i % 5], via: [['shop'], ['gym'], ['cafe'], ['book'], ['park']][i % 5] })), a = A.analyse(whole, night), b = A.analyse(whole.flatMap(split), night);
+  assert.deepEqual([b.route.stops, b.route.window, b.route.matched, b.strength], [a.route.stops, a.route.window, a.route.matched, a.strength]);
+  // In the park at scattered times, but the phone wakes up at 15:00 each day: 15:00 is not when it was reached.
+  const park = Array.from({ length: 10 }, (_, i) => addDays(FRI, -i)).flatMap((d, i) => [stay(d, `${5 + i}:0`, `${5 + i}:20`, 'park'), stay(d, '15:00', '16:00', 'park')]).sort((x, y) => (x.since < y.since ? -1 : 1));
+  assert.equal(A.analyse(park, night).samePlace, null);
+});
 test('same place at the same time on most days, without home and office', () => {
   const stays = Array.from({ length: 10 }, (_, i) => addDays(FRI, i - 9)).flatMap((d, i) => [stay(d, '0:00', `${6 + (i % 5)}:0`, 'home'), ...(i % 4 ? [stay(d, `12:${10 + i}`, '13:00', 'cafe')] : []), stay(d, `${14 + (i % 5)}:0`, '24:00', 'home')]);
   const a = A.analyse(stays, night);
