@@ -15,7 +15,7 @@ export interface DaysRemote {
 const RECHECK = 30;
 const CHUNK = 200;
 /** Raise this when a fix changes how days are measured: every saved day is then worked out again, once per browser. */
-export const RULES = 3;
+export const RULES = 4;
 
 export interface Change { day: string; before: DaySummary; after: DaySummary }
 export interface DaysResult { days: DaySummary[]; /** Saved days whose numbers a recompute changed. */ changed: Change[] }
