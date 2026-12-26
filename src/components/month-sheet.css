@@ -1,10 +1,10 @@
 /* One landscape page. Drawn for A4 and scaled to the other sizes. Lines carry the meaning; colour is only decoration, because some printers leave backgrounds out. */
-.theme-plain{--ink:#17171c;--line:#8f96a2;--accent:#17171c;--head:transparent;--head-ink:#17171c;--weekend:transparent;--round:0;--title:inherit}
+.theme-plain{--ink:#17171c;--line:#8f96a2;--accent:#17171c;--head:transparent;--head-ink:#17171c;--weekend:#eff0f3;--round:0;--title:inherit}
 .theme-violet{--ink:#1d1230;--line:#a58cc0;--accent:#7a35ab;--head:#7a35ab;--head-ink:#fff;--weekend:#f4edf9;--round:0;--title:var(--font-mono)}
 .theme-garden{--ink:#173c36;--line:#8fb3a3;--accent:#2f6b57;--head:#dcece4;--head-ink:#173c36;--weekend:#f1f8f4;--round:30%;--title:inherit}
 .theme-sunrise{--ink:#4a2c0a;--line:#d3ae7c;--accent:#b36a12;--head:#fbe6c8;--head-ink:#4a2c0a;--weekend:#fef7ec;--round:50%;--title:Georgia,"Noto Serif",serif}
 .theme-sea{--ink:#0f2f4a;--line:#8aabc6;--accent:#1f5f91;--head:#1f5f91;--head-ink:#fff;--weekend:#eaf3fa;--round:30%;--title:Georgia,"Noto Serif",serif}
-.month-look{flex-wrap:wrap}.month-look button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.month-look{flex-wrap:wrap}.month-look button[aria-pressed=true]{background:#1c2c4c;border-color:#1c2c4c;color:white}.month-look button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .month-look i{width:16px;height:16px;border:2px solid var(--accent);background:var(--head);border-radius:var(--round)}
 .habit-print-toolbar .month-look{width:100%;display:flex;gap:6px;margin:0}.habit-print-toolbar button[aria-pressed=true]{background:#1c2c4c;color:white;border-color:#1c2c4c}
 .month-stack{width:calc(var(--wide)*3.78px);zoom:var(--fit);-webkit-print-color-adjust:exact;print-color-adjust:exact}.month-paper+.month-paper.habit-paper{border-top:1px dashed #8f96a2}
@@ -72,3 +72,20 @@
 .weekends-light .month-paper.habit-paper:not(.month-wall) td.weekend{background:#ececef}
 .month-look>span{align-self:center;font-weight:600;min-width:80px}
 .month-custom label{display:flex;align-items:center;gap:8px;font-size:13px}.month-custom input{width:84px;min-height:44px;padding:0 10px;font-size:16px;color:#17171c;background:white;border:1px solid #8f96a2}.month-custom small{align-self:center}
+
+/* The one-habit sheet (.habit-paper-stack) uses the same themes and weekend choice. Columns 6 and 7 are Saturday and Sunday. */
+.habit-paper-stack{color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.habit-paper-stack .habit-paper :is(h1,h2){color:var(--accent);font-family:var(--title)}
+.habit-paper-stack:not(.theme-plain) :is(.calendar-weekday,thead th){background:var(--head);color:var(--head-ink)}
+.habit-paper-stack:not(.theme-plain) :is(.print-calendar-grid,.calendar-weekday,.calendar-empty,.calendar-date,th,td,.routine-day,.routine-placeholder){border-color:var(--line)}
+.habit-paper-stack:not(.theme-plain) :is(.calendar-mark,.routine-circle){border-color:var(--accent);border-radius:var(--round);background:white}
+.habit-paper-stack:not(.theme-plain) .routine-weekday{color:var(--accent)}
+.habit-paper-stack:not(.theme-plain) .screen-sheet-heading{background:var(--weekend);border-color:var(--accent);color:var(--ink)}
+.habit-paper-stack :is(.calendar-weekday.weekend,.routine-weekday:nth-child(7n),.routine-weekday:nth-child(7n-1)){font-style:italic}
+.habit-paper-stack :is(.calendar-date.weekend,.calendar-empty.weekend,tr.weekend td,.routine-print .routine-grid>:is(.routine-day,.routine-placeholder):is(:nth-child(7n),:nth-child(7n-1))){background:var(--weekend)}
+.weekends-light :is(.calendar-date.weekend,.calendar-empty.weekend,tr.weekend td,.routine-print .routine-grid>:is(.routine-day,.routine-placeholder):is(:nth-child(7n),:nth-child(7n-1))){background:none}
+.weekends-light :is(.calendar-date.weekend>*,.routine-print .routine-grid>:is(:nth-child(7n),:nth-child(7n-1))>*){opacity:.35}
+.weekends-light tr.weekend td{color:#9aa0ab}
+.weekends-hide :is(.routine-print .routine-week header>b,.print-calendar-grid>.weekend,.print-calendar-grid>.only-weekend,tr.weekend,.routine-print .routine-grid>:is(:nth-child(7n),:nth-child(7n-1)),.routine-print .routine-week:not(:has(.routine-day:not(:nth-child(7n),:nth-child(7n-1)))),.routine-print .routine-track,.routine-print .routine-count){display:none}
+.weekends-hide .print-calendar-grid,.weekends-hide .routine-calendar-scroll .routine-print .routine-grid,.weekends-hide .routine-print .routine-calendar-scroll .routine-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media print{.habit-paper-stack{zoom:var(--scale)}}
