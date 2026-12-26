@@ -26,3 +26,21 @@
  .month-paper.habit-paper thead th{font-size:10px}.month-paper.habit-paper tbody th{font-size:11.5px;padding:.5mm 2mm}.month-paper small{font-size:8.5px}
  .month-notes{margin-top:4mm;padding:0;font-size:10.5px;break-inside:avoid}
 }
+
+/* Wall calendar: numbered boxes in each day, the number faint enough to tick over. */
+.month-paper .wall-key{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 18px;margin:0 0 10px;padding:0 12px;list-style:none;font-size:12px;line-height:1.35}
+.month-paper .wall-key b{display:inline-block;min-width:18px}.month-paper .wall-key small{display:inline}
+.month-paper.month-wall.habit-paper th,.month-paper.month-wall.habit-paper td{width:14.28%}
+.month-paper.month-wall.habit-paper thead th:first-child{text-align:center;padding:4px 0}
+.month-paper.month-wall.habit-paper td{height:92px;padding:4px 5px;vertical-align:top}
+.month-wall td>strong{display:block;font-size:13px;line-height:1.2}
+.wall-boxes{display:flex;flex-wrap:wrap;gap:2px;margin-top:2px}
+.wall-boxes span{box-sizing:border-box;width:21px;height:21px;display:grid;place-items:center;border:1px solid #6b7280;font-size:9px;color:#8f96a2}
+.many .wall-boxes span{width:19px;height:19px}
+@media print{
+ .month-paper .wall-key{padding:0;margin:0 0 2.5mm;font-size:10.5px;gap:.3mm 5mm}
+ .month-paper.month-wall tbody tr{height:auto}
+ .month-paper.month-wall.habit-paper td{height:calc(126mm / var(--weeks));padding:.8mm 1mm}
+ .month-wall td>strong{font-size:10px}
+ .wall-boxes{gap:.6mm;margin-top:.4mm}.wall-boxes span{width:6.5mm;height:6.5mm;font-size:8px}.many .wall-boxes span{width:5.2mm;height:5.2mm}
+}

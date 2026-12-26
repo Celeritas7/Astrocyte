@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.test', pretendToBeVisual: true });
 for (const k of ['window', 'document', 'localStorage', 'HTMLElement', 'Event', 'MouseEvent']) globalThis[k] = dom.window[k];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true; dom.window.matchMedia = () => ({ matches: false });
-await build({ stdin: { contents: `export * from './src/lib/ideas'; export { Habits } from './src/screens/Habits'; export { KEY } from './src/lib/habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.month-test.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', loader: { '.css': 'empty' } });
+await build({ stdin: { contents: `export * from './src/lib/ideas'; export { Habits } from './src/screens/Habits'; export { KEY, stats } from './src/lib/habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.month-test.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', loader: { '.css': 'empty' } });
 const M = await import('./.month-test.mjs'); await unlink('tests/.month-test.mjs');
 const React = await import('react'); const { act } = React; const { createRoot } = await import('react-dom/client');
 
@@ -18,7 +18,7 @@ for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) {
 assert.equal(M.sheetDays('2027-01')[0].letter, 'F');
 assert.equal(M.sheetStart('2026-12-26'), '2027-01'); assert.equal(M.sheetStart('2026-12-10'), '2026-12'); assert.equal(M.sheetStart('2027-02-28'), '2027-03');
 assert.equal(new Set(M.IDEAS.map((i) => i.id)).size, M.IDEAS.length);
-assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true });
+assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows' });
 console.log('PASS: days, weekly boxes and month choice for three years.');
 
 const h = (id, name, alias, kind = 'making') => ({ id, name, alias, kind, issue: '', trigger: '', action: '', suggestion: '', office: false, entries: {} });
@@ -31,7 +31,7 @@ const button = (t) => [...document.querySelectorAll('button')].find((b) => b.tex
 let root = await mount();
 assert.ok(!card().textContent.includes('New habit to build'), 'unnamed habits are not offered');
 await act(() => box('Drink water').click()); await act(() => box('One night fully offline').click());
-await act(() => button('Preview calendar · 4 rows').click());
+await act(() => button('Preview calendar · 4 habits').click());
 const paper = () => document.querySelector('.month-paper'), rows = () => [...paper().querySelectorAll('tbody tr')];
 assert.deepEqual(rows().map((r) => r.querySelector('th').firstChild.textContent), ['Routine A', 'Routine B', 'Drink water before coffee', 'One night fully offline']);
 assert.ok(!paper().textContent.includes('Secret name'), 'aliases unless real names are asked for');
@@ -43,7 +43,34 @@ await act(() => button('Close preview').click());
 assert.equal(localStorage.getItem(M.KEY), before, 'ideas do not become habits and nothing is logged');
 await act(() => root.unmount()); root = await mount();
 assert.ok(box('Drink water').checked, 'choices are kept'); await act(() => box('Secret name').click()); await act(() => box('Add the 4 mindset notes').click()); await act(() => box('Print the real names').click());
-await act(() => button('Preview calendar · 3 rows').click());
+await act(() => button('Preview calendar · 3 habits').click());
 assert.equal(rows()[0].querySelector('th').firstChild.textContent, 'Sweets'); assert.equal(paper().querySelector('.month-notes'), null);
 console.log('PASS: chosen habits and ideas on one page, private by default, empty boxes, choices kept.');
+
+await act(() => button('Close preview').click()); await act(() => button('Calendar').click()); await act(() => button('Preview calendar').click());
+assert.equal(paper().querySelectorAll('.wall-key li').length, 3); assert.equal(paper().querySelectorAll('td strong').length, days); assert.equal(paper().querySelectorAll('.wall-boxes span').length, days * 3);
+await act(() => button('Close preview').click());
+
+// Ticking in the app
+for (const m of ['2026-02', '2027-01', '2027-08']) { const c = M.monthCells(m); assert.equal(c.length % 7, 0); assert.equal(new Date(`${m}-01T12:00:00`).getDay(), (c.indexOf(1) + 1) % 7); }
+const D = '2026-12-10', mk = h('a', 'Walk', 'A'), br = h('b', 'Sweets', 'B', 'breaking');
+const e = (status, more) => ({ status, early: '', note: '', ...more }), at = (x, entry) => ({ ...x, entries: { [D]: entry } });
+assert.equal(M.toggleTick(mk, D).entries[D].status, 'Full'); assert.equal(M.toggleTick(br, D).entries[D].status, 'Resisted');
+assert.deepEqual(M.toggleTick(M.toggleTick(mk, D), D), mk, 'untick leaves nothing behind');
+assert.equal(M.toggleTick(at(mk, e('Full', { note: 'rain' })), D).entries[D].note, 'rain');
+for (const x of [at(br, e('Lapse')), at(mk, e('Partial')), at(mk, e('Rest')), at(mk, e('Full', { events: [{ id: 'q', at: `${D}T01:00:00Z`, kind: 'done' }] }))]) assert.equal(M.toggleTick(x, D), x, 'other records are never replaced');
+const craving = at(br, e('', { events: [{ id: 'q', at: `${D}T01:00:00Z`, kind: 'craving' }] }));
+assert.deepEqual(M.toggleTick(M.toggleTick(craving, D), D), craving);
+const cal = () => document.querySelector('.habit-month'), stored = () => JSON.parse(localStorage.getItem(M.KEY)).habits;
+const tick = (t) => [...cal().querySelectorAll('.hm-day-list button')].find((b) => b.textContent.includes(t));
+assert.equal(cal().querySelectorAll('.hm-day-list button').length, 4, 'own habits and the two chosen ideas');
+assert.ok(!stored().some((x) => x.id === 'idea-water'));
+await act(() => tick('Drink water').click());
+const water = () => stored().find((x) => x.id === 'idea-water');
+assert.equal(Object.values(water().entries)[0].status, 'Full'); assert.equal(tick('Drink water').getAttribute('aria-pressed'), 'true');
+assert.match(cal().querySelector('[aria-current=date]').getAttribute('aria-label'), /1 of 4 done/);
+await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, {}); assert.equal(stored().filter((x) => x.id === 'idea-water').length, 1);
+assert.equal(card().querySelectorAll('fieldset .habit-check').length, 3, 'a ticked idea is not listed twice');
+assert.equal(new Set(M.sheetRows(stored(), M.readChoice({ ideas: ['water'] }), true).map((r) => r.key)).size, 3);
+console.log('PASS: wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
 process.exit(0);

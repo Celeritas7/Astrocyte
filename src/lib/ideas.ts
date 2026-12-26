@@ -1,5 +1,5 @@
-// The one-page month calendar: general habit ideas, what is on the page, and how its days divide. Pure.
-import { isUnnamed, type Habit } from './habits';
+// The month calendars, on screen and on paper: general habit ideas, what is shown, and how the days divide. Pure.
+import { isUnnamed, markOf, type Habit } from './habits';
 
 export interface Idea { id: string; text: string; /** One box per week instead of one per day. */ weekly?: boolean }
 /** Ids are saved, so keep them when the wording changes. */
@@ -25,13 +25,46 @@ export const NOTES = [
 ];
 
 export const SHEET_KEY = 'astrocyte.sheet.v1';
-export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean }
+export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar' }
 export function readChoice(x: unknown): SheetChoice {
   const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetChoice>;
   const list = (l: unknown) => (Array.isArray(l) ? l.filter((s): s is string => typeof s === 'string') : []);
-  return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false };
+  return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows' };
 }
-export const named = (habits: Habit[]) => habits.filter((h) => !isUnnamed(h));
+/** An idea becomes a habit the first time it is ticked in the app. A fixed id, so two devices make the same one. */
+export const ideaHabitId = (id: string) => `idea-${id}`;
+const isIdeaHabit = (h: Habit) => IDEAS.some((i) => ideaHabitId(i.id) === h.id);
+export const ideaHabit = (i: Idea): Habit => ({ id: ideaHabitId(i.id), name: i.text, alias: i.text, kind: 'making', office: false, issue: '', trigger: '', action: '', suggestion: '', entries: {} });
+/** The user's own habits, without ideas that were ticked. */
+export const named = (habits: Habit[]) => habits.filter((h) => !isUnnamed(h) && !isIdeaHabit(h));
+/** Everything the on-screen calendar shows: own habits, chosen ideas, and ideas that already have a record. */
+export const calendarHabits = (habits: Habit[], c: SheetChoice): Habit[] => [
+  ...named(habits),
+  ...IDEAS.flatMap((i) => habits.find((h) => h.id === ideaHabitId(i.id)) ?? (c.ideas.includes(i.id) ? ideaHabit(i) : [])),
+];
+
+const tickStatus = (h: Habit) => (h.kind === 'breaking' ? 'Resisted' : h.office ? 'Screen off confirmed' : 'Full');
+/** What a tap on a day may do. 'open' = something else is recorded there, so a tap must not replace it. */
+export function tickAction(h: Habit, day: string): 'tick' | 'untick' | 'open' {
+  const e = h.entries[day], m = markOf(h, day);
+  if (m === 'none' || m === 'logged') return 'tick';
+  return e.status === tickStatus(h) && !(h.kind === 'making' ? e.events?.length : e.events?.some((x) => x.outcome)) ? 'untick' : 'open';
+}
+/** Tick or untick one day. Notes, taps and outcomes chosen elsewhere are never removed. */
+export function toggleTick(h: Habit, day: string): Habit {
+  const act = tickAction(h, day);
+  if (act === 'open') return h;
+  const next = { ...(h.entries[day] ?? { early: '', note: '' }), status: act === 'tick' ? tickStatus(h) : '' };
+  const entries = { ...h.entries, [day]: next };
+  if (!next.status && !next.early && !next.note && !next.events?.length) delete entries[day];
+  return { ...h, entries };
+}
+/** Monday-first cells: a day number, or null for the blanks around the month. */
+export function monthCells(month: string): (number | null)[] {
+  const [y, m] = month.split('-').map(Number);
+  const before = (new Date(y, m - 1, 1, 12).getDay() + 6) % 7, n = sheetDays(month).length;
+  return Array.from({ length: Math.ceil((before + n) / 7) * 7 }, (_, i) => (i < before || i >= before + n ? null : i - before + 1));
+}
 
 export interface SheetRow { key: string; text: string; weekly: boolean; breaking: boolean }
 /** Own habits first, then the ideas in their listed order. Own names are printed only when asked for. */

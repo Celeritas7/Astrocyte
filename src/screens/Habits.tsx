@@ -6,7 +6,10 @@ import './habits.css';
 import { ScreenOffDashboard } from '../components/ScreenOffDashboard';
 import { HabitCalendar } from '../components/HabitCalendar';
 import { HabitPlan, type Plan } from '../components/HabitPlan';
+import { HabitMonth } from '../components/HabitMonth';
 import { MonthSheet } from '../components/MonthSheet';
+import { SHEET_KEY, readChoice, type SheetChoice } from '../lib/ideas';
+import { load, save } from '../lib/store';
 import { QuickLog } from '../components/QuickLog';
 import { syncText, useSyncState } from '../lib/useSync';
 import { KEY, eventText, initial, parseHabits, today, useHabits, type Entry, type Habit } from '../lib/habits';
@@ -33,6 +36,8 @@ export function Habits() {
   const [printLayout, setPrintLayout] = useState<'cards' | 'table' | 'calendar'>('cards');
   const [cleared, setCleared] = useState<{ id: string; date: string; entry: Entry } | null>(null);
   const [jump, setJump] = useState(0);
+  const [choice, setChoice] = useState<SheetChoice>(() => readChoice(load(SHEET_KEY, null)));
+  const changeChoice = (c: SheetChoice) => { setChoice(c); save(SHEET_KEY, c); };
   const checkIn = useRef<HTMLElement>(null);
   const checkInHeading = useRef<HTMLHeadingElement>(null);
   const habit = data.habits.find(h => h.id === selected) ?? data.habits[0];
@@ -91,7 +96,8 @@ export function Habits() {
     <div className="habit-eyebrow">Astrocyte · Habits</div><h1>Your habit programs</h1>
     <p className="habit-muted">Build a routine you can check on your phone or keep on paper.</p>
     {error && <p role="alert" className="habit-error">{error}</p>}
-    <MonthSheet store={store}/>
+    <HabitMonth store={store} choice={choice} onOpen={(id, d) => { setSelected(id); openCheckIn(d); }}/>
+    <MonthSheet store={store} choice={choice} change={changeChoice}/>
     <label className="habit-field">Your habit<select value={habit.id} onChange={e => setSelected(e.target.value)}>{data.habits.map(h => <option value={h.id} key={h.id}>{h.name}</option>)}</select></label>
     <QuickLog store={store} history/>
     <details className="habit-import"><summary>Import a prepared habit</summary><label className="habit-field">Import habit setup / backup<input type="file" accept=".json,application/json" disabled={store.blocked} onChange={e => { void importHabits(e.target.files?.[0]); e.target.value = ''; }}/></label></details>
