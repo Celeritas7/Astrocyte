@@ -147,11 +147,15 @@ test('a normal day does not change', () => {
 });
 test('a phone that went silent at a place: one stay for arrivals and routes, the silence stays unrecorded', () => {
   const list = (v) => v.map((x) => [x.name, x.start, x.end]), t = (h) => Date.parse(jst(FRI, h));
-  const cut = [stay(FRI, '9:00', '11:00', 'cafe'), stay(FRI, '14:00', '15:00', 'cafe')], v = A.toVisits(cut, night);
-  assert.equal(v.length, 2, 'the 3 silent hours are not filled in'); assert.deepEqual(list(A.joinSilent(v)), [['Cafe Mori', t('9:00'), t('15:00')]]);
+  const cut = [stay(FRI, '9:00', '11:00', 'cafe'), stay(FRI, '13:00', '15:00', 'cafe')], v = A.toVisits(cut, night);
+  assert.equal(v.length, 2, 'the 2 silent hours are not filled in'); assert.deepEqual(list(A.joinSilent(v)), [['Cafe Mori', t('9:00'), t('15:00')]]);
   assert.equal(v[0].end, t('11:00'), 'the parts are left as they were');
   const n = (a) => A.joinSilent(A.toVisits(a, night)).length;
-  assert.equal(n([stay(FRI, '0:00', '1:00', 'home'), stay(FRI, '13:01', '15:00', 'home')]), 2, 'over 12 hours is not joined');
+  assert.equal(n([stay(FRI, '9:00', '11:00', 'cafe'), stay(FRI, '13:01', '15:00', 'cafe')]), 2, 'over 2 daytime hours is not joined');
+  assert.equal(n([stay(FRI, '9:00', '22:30', 'home'), stay(FRI, '30:30', '32:00', 'home')].map((s) => ({ ...s, since: new Date(Date.parse(s.since) - 864e5).toISOString(), until: new Date(Date.parse(s.until) - 864e5).toISOString() }))), 1, 'a silent night is joined');
+  const long = A.joinSilent(A.toVisits([stay(FRI, '6:00', '8:00', 'home'), stay(FRI, '17:00', '20:00', 'home')], night));
+  assert.deepEqual(long.map((x) => !!x.resumed), [false, true], 'home, a silent day, home: apart, and no arrival time is claimed');
+  assert.equal(A.joinSilent(A.toVisits([stay(FRI, '0:00', '1:00', 'cafe'), stay(FRI, '13:01', '15:00', 'cafe')], night))[1].resumed, undefined, 'over 12 hours is a new visit');
   assert.equal(n([stay(FRI, '9:00', '10:00', null), stay(FRI, '12:00', '13:00', null)]), 2, 'unnamed stops may be different places');
   assert.equal(n([stay(FRI, '9:00', '10:00', 'cafe'), stay(FRI, '10:30', '11:00', 'shop'), stay(FRI, '11:30', '13:00', 'cafe')]), 3, 'somewhere else in between');
 });

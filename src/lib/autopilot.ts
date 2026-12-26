@@ -26,6 +26,7 @@ const TOKYO = 9 * 60 * MIN; // Japan has no daylight saving
 const MIN_STAY = 5 * MIN;
 const MERGE_GAP = 30 * MIN; // the same place either side of a short gap is one stay
 const SILENT = 12 * 60 * MIN; // back at the same place within this, with nothing in between: the phone was quiet, not a new arrival
+const SILENT_DAY = 2 * 60 * MIN; // the most of that silence that may fall between 06:00 and 24:00: longer could hide a trip
 const MAX_TRIP = 6 * 60 * MIN; // longer than this between two places is not one route
 const WINDOW = 40; // minutes: leaving within ±20
 const ROUTE_DAYS = 7;
@@ -45,7 +46,7 @@ export const dayLabel = (day: string) => `${NAMES[weekday(day)]} ${Number(day.sl
 const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
-export interface Visit { key: string; name: string; named: boolean; cls: string | null; start: number; end: number; open: boolean; /** The whole stay, when a shorter one splits it. */ from: number; to: number }
+export interface Visit { key: string; name: string; named: boolean; cls: string | null; start: number; end: number; open: boolean; /** The whole stay, when a shorter one splits it. */ from: number; to: number; /** Set by joinSilent: the phone was quiet before this, so its start is not an arrival. */ resumed?: boolean }
 export interface DayPlaces { day: string; places: Visit[] }
 
 /**
@@ -89,16 +90,24 @@ export function toVisits(stays: Stay[], now: number): Visit[] {
   return out;
 }
 
+/** How much of a stretch falls between 06:00 and 24:00 in Tokyo. */
+function daytime(from: number, to: number): number {
+  let sum = 0;
+  for (let d = tokyoDay(from); startOf(d) < to; d = addDays(d, 1)) sum += Math.max(0, Math.min(to, startOf(d) + DAY) - Math.max(from, startOf(d) + 6 * 60 * MIN));
+  return sum;
+}
 /**
  * For arrivals and routes only: a stay the server split while the phone was silent is one stay again.
+ * After a long daytime silence a trip may be missing, so the parts stay apart; when the second one began is then unknown.
  * The silent time itself stays unrecorded, so minutes and novelty use the separate parts. Unnamed stops may be different places and stay apart.
  */
 export function joinSilent(visits: Visit[]): Visit[] {
   const out: Visit[] = [];
   for (const v of visits) {
     const prev = out[out.length - 1];
-    if (prev && v.key !== '?' && prev.key === v.key && v.start - prev.end <= SILENT) out[out.length - 1] = { ...prev, end: v.end, to: v.to, open: v.open };
-    else out.push(v);
+    if (!prev || v.key === '?' || prev.key !== v.key || v.start - prev.end > SILENT) out.push(v);
+    else if (daytime(prev.end, v.start) > SILENT_DAY) out.push({ ...v, resumed: true });
+    else out[out.length - 1] = { ...prev, end: v.end, to: v.to, open: v.open };
   }
   return out;
 }
@@ -224,7 +233,7 @@ function chooseRoute(visits: Visit[], sampled: Set<string>, today: string): Patt
 function findPlace(visits: Visit[], days: string[], today: string): Pattern | null {
   const byKey = new Map<string, { name: string; times: Timed[] }>();
   for (const v of visits) {
-    if (!v.named || ['home', 'office', 'transit'].includes(v.cls ?? '')) continue;
+    if (!v.named || v.resumed || ['home', 'office', 'transit'].includes(v.cls ?? '')) continue;
     const e = byKey.get(v.key) ?? { name: v.name, times: [] };
     e.times.push({ day: tokyoDay(v.start), minute: minuteOf(v.start) });
     byKey.set(v.key, e);
