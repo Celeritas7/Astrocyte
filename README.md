@@ -92,6 +92,8 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 
 **Two devices.** Where stays overlap, the place that started last counts. When it ends first, the longer stay goes on.
 
+**A silent phone.** After about 30 minutes without a point the server ends a stay and later starts a new one. For F1, the same place again within 12 hours, with nothing recorded in between, is one stay and not a new arrival. The silent time still counts as unrecorded everywhere. Stops without a name are never joined.
+
 **Novelty.** The share of a day's recorded time spent somewhere you usually weren't at that hour (`src/lib/novelty.ts`). 0 is a day like the ones before, 1 is nothing like them. It uses location only.
 
 - Every 10 minutes from 06:00 to 24:00 (Tokyo), the place is compared with the same time, 30 minutes either way, on each of the 14 days before. Weekdays and weekends are compared together.

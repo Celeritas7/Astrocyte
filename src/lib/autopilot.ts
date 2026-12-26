@@ -25,6 +25,7 @@ export const DAY_MS = DAY;
 const TOKYO = 9 * 60 * MIN; // Japan has no daylight saving
 const MIN_STAY = 5 * MIN;
 const MERGE_GAP = 30 * MIN; // the same place either side of a short gap is one stay
+const SILENT = 12 * 60 * MIN; // back at the same place within this, with nothing in between: the phone was quiet, not a new arrival
 const MAX_TRIP = 6 * 60 * MIN; // longer than this between two places is not one route
 const WINDOW = 40; // minutes: leaving within ±20
 const ROUTE_DAYS = 7;
@@ -85,6 +86,20 @@ export function toVisits(stays: Stay[], now: number): Visit[] {
     out.push({ key, name: label || UNNAMED, named: label !== '', cls: s.class, start, end, open: until == null, from: start, to: end });
   });
   resume(Infinity);
+  return out;
+}
+
+/**
+ * For arrivals and routes only: a stay the server split while the phone was silent is one stay again.
+ * The silent time itself stays unrecorded, so minutes and novelty use the separate parts. Unnamed stops may be different places and stay apart.
+ */
+export function joinSilent(visits: Visit[]): Visit[] {
+  const out: Visit[] = [];
+  for (const v of visits) {
+    const prev = out[out.length - 1];
+    if (prev && v.key !== '?' && prev.key === v.key && v.start - prev.end <= SILENT) out[out.length - 1] = { ...prev, end: v.end, to: v.to, open: v.open };
+    else out.push(v);
+  }
   return out;
 }
 
@@ -256,8 +271,9 @@ export function analyse(stays: Stay[], now: number): Autopilot {
   const today = tokyoDay(now);
   if (n < MIN_DAYS) return { enough: false, days: n, strength: 0, confidence: 0, flagged: false, pattern: null, route: null, samePlace: null, newPlaces: null };
 
-  const route = chooseRoute(visits, new Set(days), today);
-  const samePlace = findPlace(visits, days, today);
+  const whole = joinSilent(visits);
+  const route = chooseRoute(whole, new Set(days), today);
+  const samePlace = findPlace(whole, days, today);
   const pattern = samePlace && samePlace.strength > (route?.strength ?? 0) ? samePlace : route;
   const strength = pattern?.strength ?? 0;
   // 7 days 0.64, 14 days 0.78, 28 days 0.88. A stop without a name may not be the same stop each day.
