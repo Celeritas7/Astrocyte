@@ -44,13 +44,14 @@ src/
   lib/days.ts          one summary per day, first visits, months (pure, tested)
   lib/daysSync.ts      the one-time backfill and later saves (tested)
   lib/budget.ts        the explore budget: number per month, things tried (tested)
+  lib/review.ts        the month review: habits, things tried and notes for one month (pure, tested)
   lib/flags.ts         the flag record: right, wrong, open (pure, tested)
   lib/ideas.ts         habit ideas and the one-page month calendar (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/store.ts         localStorage (log entries, challenges, calendar edits)
   components/          ui primitives, neural motifs, trajectory charts, tab bar, challenge sheet
-  screens/             SignIn, Today, FlagDetail, FlagRecord, LookBack, SelfModel, Habits, Log, Budget
+  screens/             SignIn, Today, FlagDetail, FlagRecord, LookBack, MonthReview, SelfModel, Habits, Log, Budget
 ```
 
 ## Tokens (src/index.css `@theme`)
@@ -122,6 +123,14 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - A Log entry with "Spend unit" adds one here with the same id, and undoing it in Log takes it back. Log entries from before this are not counted.
 - Run `sql/astrocyte_items_budget_R4.sql` once in Supabase → SQL Editor, after R1. Until then everything else syncs as before and the budget stays on the device.
 
+**Month review.** Today or Habits → Month review. Each habit's month next to the month before, weekdays next to weekends, the things tried and the notes written that month (`src/lib/review.ts`). It only reads what is already saved, and gives no score.
+
+- A habit counts from its first record. Building: days done or partly done, out of all days except rest days, an unfinished today, and blank weekends of a weekdays-only plan. Breaking: days held off, out of the days with an outcome.
+- A day without an answer is shown as "not logged", not as missed. A weekly idea shows a number of days, without "out of".
+- While a month is running, the month before is counted for the same first days.
+- In the first three days of a month it opens on the month that just ended.
+- Habits with no record in either month are left out. Location and Log entries are not in it.
+
 ## Sync
 
 Habits, Log entries, the flag record and the explore budget sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
@@ -148,7 +157,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 
