@@ -196,17 +196,3 @@ export const making = {
 
 export const breaking = { name: 'Phone before 08:00', since: 16, today: 24, lapses: [17, 19] };
 
-export const budget = {
-  today: 24,
-  days: 31,
-  total: 12,
-  decisions: 40,
-  share: 0.3,
-  spentDays: [2, 3, 7, 9, 13, 16, 19, 22],
-  ledger: [
-    { date: '22 Oct', text: 'Lunch — Hanoi Kitchen, first visit' },
-    { date: '19 Oct', text: 'Route home via the river path' },
-    { date: '16 Oct', text: 'Read the opposing column first' },
-    { date: '13 Oct', text: '14:10 train instead of the usual 14:40' },
-  ],
-};

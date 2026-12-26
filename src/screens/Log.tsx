@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { load, save } from '../lib/store';
 import { LOG_KEY, LOG_MAX, type LogEntry, type LogKind as Kind } from '../lib/log';
+import { add, changeBudget, remove } from '../lib/budget';
+import { today } from '../lib/habits';
 import { CHANGED, SYNCED } from '../lib/sync';
 import { Chip, Screen, ScreenHeader } from '../components/ui';
 import { DendriteField } from '../components/Neural';
@@ -47,7 +49,10 @@ export function Log() {
     if (!kind || !a || !b) return;
     const ms = performance.now() - (t0.current ?? performance.now());
     const at = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-    setEntries((e) => [{ kind, a, b, about: about.trim(), ms, at, id: crypto.randomUUID(), ts: Date.now() }, ...e].slice(0, LOG_MAX));
+    const id = crypto.randomUUID(), note = about.trim();
+    // The same id, so undoing one also takes back the other.
+    if (kind === 'Decision' && b === 'Spend unit') changeBudget((l) => add(l, { id, day: today(), at: new Date().toISOString(), ...(note ? { note } : {}) }));
+    setEntries((e) => [{ kind, a, b, about: note, ms, at, id, ts: Date.now() }, ...e].slice(0, LOG_MAX));
     setKind(null); setA(null); setB(null); setAbout(''); t0.current = null;
   };
 
@@ -100,7 +105,7 @@ export function Log() {
           {last ? (
             <>
               <span>last · {last.at} · {last.kind} · {last.a} · {last.b} · {(last.ms / 1000).toFixed(1)} s</span>
-              <button type="button" onClick={() => setEntries((e) => e.slice(1))} className="text-ink-2 underline underline-offset-2">undo</button>
+              <button type="button" onClick={() => { const id = last.id; if (id && last.b === 'Spend unit') changeBudget((l) => remove(l, id)); setEntries((e) => e.slice(1)); }} className="text-ink-2 underline underline-offset-2">undo</button>
             </>
           ) : <span>No entries yet. Three taps, under ten seconds.</span>}
         </p>
