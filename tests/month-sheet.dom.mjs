@@ -18,7 +18,7 @@ for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) {
 assert.equal(M.sheetDays('2027-01')[0].letter, 'F');
 assert.equal(M.sheetStart('2026-12-26'), '2027-01'); assert.equal(M.sheetStart('2026-12-10'), '2026-12'); assert.equal(M.sheetStart('2027-02-28'), '2027-03');
 assert.equal(new Set(M.IDEAS.map((i) => i.id)).size, M.IDEAS.length);
-assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4' });
+assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4', custom: [297, 210], weekends: 'show' });
 console.log('PASS: days, weekly boxes and month choice for three years.');
 
 const h = (id, name, alias, kind = 'making') => ({ id, name, alias, kind, issue: '', trigger: '', action: '', suggestion: '', office: false, entries: {} });
@@ -60,6 +60,20 @@ assert.match(css(), /297mm 210mm/); await act(() => inPreview('Garden').click())
 assert.match(css(), /420mm 297mm/); assert.ok(document.querySelector('.month-stack.theme-garden'));
 await act(() => inPreview('2 on A4').click()); assert.match(css(), /210mm 297mm/); assert.equal(document.querySelectorAll('.month-paper').length, 2);
 assert.equal(JSON.parse(localStorage.getItem('astrocyte.sheet.v1')).theme, 'garden');
+
+await act(() => inPreview('A4').click());
+const heads = () => [...paper().querySelectorAll('thead th')].map((x) => x.textContent);
+assert.equal(heads().length, 7); await act(() => inPreview('Hide').click()); assert.deepEqual(heads(), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+const work = M.sheetDays(JSON.parse(JSON.stringify(document.title.slice(-7)))).filter((d) => !d.weekend).length;
+assert.equal(paper().querySelectorAll('td strong').length, work);
+await act(() => inPreview('Close preview').click()); await act(() => button('Rows').click()); await act(() => button('Preview calendar').click());
+assert.ok(rows().every((r) => [...r.querySelectorAll('td')].reduce((n, c) => n + c.colSpan, 0) === work), 'daily and weekly rows match the weekday columns');
+await act(() => inPreview('Light').click()); assert.equal(heads().length, days + 1); assert.ok(document.querySelector('.weekends-light'));
+await act(() => inPreview('Custom').click());
+const width = document.querySelector('.month-overlay .month-custom input'), type = async (v) => act(() => { Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, 'value').set.call(width, v); width.dispatchEvent(new dom.window.Event('input', { bubbles: true })); });
+await type('5'); assert.match(css(), /297mm 210mm/, 'an impossible size is ignored while typing'); await type('364'); assert.match(css(), /364mm 210mm/);
+for (const c of [[210, 297], [364, 257], [216, 279], [100, 148], [300, 300], [600, 200]]) { const x = M.paperOf(M.readChoice({ size: 'custom', custom: c })), W = Math.max(...c), H = Math.min(...c); assert.ok((x.wide + 20) * x.scale <= W + 0.01 && (210 + x.extra) * x.scale <= H + 0.01 && x.wide >= 277, `${c} fits`); }
+for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) { const k = `${y}-${String(m).padStart(2, '0')}`, n = M.sheetDays(k).filter((d) => !d.weekend).length; assert.equal(M.weekdaySpans(k).reduce((a, b) => a + b), n); assert.ok(M.weekdaySpans(k).every((x) => x > 0)); assert.equal(M.monthWeeks(k, false).flat().filter(Boolean).length, n); }
 await act(() => inPreview('Close preview').click());
 
 // Ticking in the app
@@ -83,5 +97,5 @@ assert.match(cal().querySelector('[aria-current=date]').getAttribute('aria-label
 await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, {}); assert.equal(stored().filter((x) => x.id === 'idea-water').length, 1);
 assert.equal(card().querySelectorAll('fieldset .habit-check').length, 3, 'a ticked idea is not listed twice');
 assert.equal(new Set(M.sheetRows(stored(), M.readChoice({ ideas: ['water'] }), true).map((r) => r.key)).size, 3);
-console.log('PASS: themes and paper sizes, wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
+console.log('PASS: weekends, themes, preset and custom paper sizes, wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
 process.exit(0);

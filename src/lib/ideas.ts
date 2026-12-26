@@ -35,15 +35,31 @@ export const SIZES = [
   { id: 'a5x2', label: '2 on A4', paper: 'A4 portrait', page: '210mm 297mm', scale: 0.704 },
 ] as const;
 export type Theme = (typeof THEMES)[number][0];
-export type Size = (typeof SIZES)[number]['id'];
+export type Size = (typeof SIZES)[number]['id'] | 'custom';
+/** Smallest and largest side of a paper size typed in by hand, in mm. */
+export const SIDE = [90, 1200] as const;
+export const WEEKENDS = [['show', 'Show'], ['light', 'Light'], ['hide', 'Hide']] as const;
+export type Weekends = (typeof WEEKENDS)[number][0];
+
+export interface Paper { page: string; paper: string; scale: number; /** Width of the drawing in mm before scaling. */ wide: number; /** Spare height in mm before scaling. */ extra: number; two: boolean }
+/** The page is drawn for A4 and scaled. A custom size is always used lying down, and its spare room goes to the boxes. */
+export function paperOf(c: SheetChoice): Paper {
+  const s = SIZES.find((x) => x.id === c.size);
+  if (s) return { page: s.page, paper: s.paper, scale: s.scale, wide: 277, extra: 0, two: s.id === 'a5x2' };
+  const w = Math.max(...c.custom), h = Math.min(...c.custom), scale = Math.floor(Math.min(w / 297, h / 210) * 1000) / 1000;
+  return { page: `${w}mm ${h}mm`, paper: `${w} × ${h} mm`, scale, wide: Math.floor(w / scale - 20), extra: Math.max(0, Math.floor(h / scale - 210)), two: false };
+}
 
 export const SHEET_KEY = 'astrocyte.sheet.v1';
-export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size }
+export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size; /** mm */ custom: [number, number]; weekends: Weekends }
 export function readChoice(x: unknown): SheetChoice {
   const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetChoice>;
   const list = (l: unknown) => (Array.isArray(l) ? l.filter((s): s is string => typeof s === 'string') : []);
+  const side = (n: unknown) => typeof n === 'number' && n >= SIDE[0] && n <= SIDE[1];
+  const custom: [number, number] = Array.isArray(v.custom) && v.custom.length === 2 && v.custom.every(side) ? v.custom : [297, 210];
   return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows',
-    theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: SIZES.find((s) => s.id === v.size)?.id ?? 'a4' };
+    theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: v.size === 'custom' ? 'custom' : SIZES.find((s) => s.id === v.size)?.id ?? 'a4',
+    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show' };
 }
 /** An idea becomes a habit the first time it is ticked in the app. A fixed id, so two devices make the same one. */
 export const ideaHabitId = (id: string) => `idea-${id}`;
@@ -105,6 +121,16 @@ export function weekSpans(month: string): number[] {
   const last = out.length - 1;
   if (out[last] < 4) out.splice(last - 1, 2, out[last - 1] + out[last]);
   return out;
+}
+/** The same boxes counted in weekdays only, for a page without weekends. */
+export function weekdaySpans(month: string): number[] {
+  const days = sheetDays(month); let at = 0;
+  return weekSpans(month).map((n) => days.slice(at, (at += n)).filter((d) => !d.weekend).length);
+}
+/** The month as weeks of 7 days, or 5 without weekends. A week that would be empty is left out. */
+export function monthWeeks(month: string, weekends: boolean): (number | null)[][] {
+  const cells = monthCells(month);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + (weekends ? 7 : 5))).filter((w) => w.some(Boolean));
 }
 /** This month, or the next one when a week or less is left. */
 export function sheetStart(today: string): string {
