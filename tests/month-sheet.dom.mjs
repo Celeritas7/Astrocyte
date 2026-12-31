@@ -38,11 +38,11 @@ assert.ok(!paper().textContent.includes('Secret name'), 'aliases unless real nam
 const days = paper().querySelectorAll('thead th').length - 1;
 assert.equal(rows()[2].querySelectorAll('td').length, days); assert.equal([...rows()[3].querySelectorAll('td')].reduce((n, c) => n + c.colSpan, 0), days);
 assert.ok(rows().every((r) => [...r.querySelectorAll('td')].every((c) => c.textContent === '')), 'boxes are empty');
-assert.equal(paper().querySelectorAll('.month-notes li').length, 4); assert.equal(paper().querySelectorAll('button').length, 0);
+assert.equal(paper().querySelectorAll('.month-notes li').length, 7); assert.equal(paper().querySelectorAll('button').length, 0);
 await act(() => button('Close preview').click());
 assert.equal(localStorage.getItem(M.KEY), before, 'ideas do not become habits and nothing is logged');
 await act(() => root.unmount()); root = await mount();
-assert.ok(box('Drink water').checked, 'choices are kept'); await act(() => box('Secret name').click()); await act(() => box('Add the 4 mindset notes').click()); await act(() => box('Print the real names').click());
+assert.ok(box('Drink water').checked, 'choices are kept'); await act(() => box('Secret name').click()); await act(() => box('Add the 7 mindset notes').click()); await act(() => box('Print the real names').click());
 await act(() => button('Preview calendar · 3 habits').click());
 assert.equal(rows()[0].querySelector('th').firstChild.textContent, 'Sweets'); assert.equal(paper().querySelector('.month-notes'), null);
 console.log('PASS: chosen habits and ideas on one page, private by default, empty boxes, choices kept.');
