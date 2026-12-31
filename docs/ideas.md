@@ -1,6 +1,6 @@
 # Ideas for later
 
-Planning notes only. Nothing here is built until it is asked for.
+Planning notes. Sections say what is in the app and what is not.
 Source: screenshots of social media posts, passed on as text on 31 December 2026. The claims in them are not checked.
 
 ## 1. 25 daily habits
@@ -9,9 +9,9 @@ Source: screenshots of social media posts, passed on as text on 31 December 2026
 
 **Already printed as notes** (4, `NOTES`): say no to one thing a week, stop explaining your goals, stop waiting to feel ready, change your environment.
 
-**Not in the app yet** (9):
+**Added later, with this note's pull request** (9):
 
-| Habit | Suggested place |
+| Habit | Where it went |
 |---|---|
 | Make your bed (90 seconds) | Habit idea |
 | Write 3 intentions before touching the phone | Habit idea |
@@ -33,7 +33,7 @@ The post attributes it to Yoga Sutras 1.35, for when the mind is too full to med
 - Steps: breathe out fully and pause. Rest attention on one spot. When a thought comes, let it pass and return to the spot. When the spot fades and you are still there, you have arrived.
 - The post says it takes days of practice.
 
-Suggested: first a habit idea, "Rest attention on one spot for 5 minutes" (the 5 minutes are our suggestion, not the post's). Later, if it is used, a small page with the steps. No score and no streak.
+In the app as a habit idea, "Rest attention on one spot for 5 minutes" (the 5 minutes are our suggestion, not the post's). Not built: later, if it is used, a small page with the steps. No score and no streak.
 
 ## 3. "6 signs your meditation is working"
 

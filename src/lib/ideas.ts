@@ -5,23 +5,32 @@ export interface Idea { id: string; text: string; /** One box per week instead o
 /** Ids are saved, so keep them when the wording changes. */
 export const IDEAS: Idea[] = [
   { id: 'water', text: 'Drink water before coffee' },
+  { id: 'bed', text: 'Make the bed' },
   { id: 'stretch', text: 'Stretch for 5 minutes after waking up' },
   { id: 'first30', text: 'Guard the first 30 minutes of the morning' },
+  { id: 'intentions', text: 'Write 3 intentions before touching the phone' },
   { id: 'read', text: 'Read 10 pages before opening an app' },
   { id: 'outside', text: 'Step outside before the day starts' },
+  { id: 'hardest', text: 'Do the hardest thing first' },
   { id: 'move', text: 'Do something physical, even a 10-minute walk' },
   { id: 'meal', text: 'Eat one meal sitting down, no screen' },
+  { id: 'focus', text: 'Rest attention on one spot for 5 minutes' },
   { id: 'textone', text: 'Text one person I meant to reach out to' },
   { id: 'win', text: 'Celebrate one small win' },
+  { id: 'done3', text: 'Write 3 things I got done, before bed' },
   { id: 'midnight', text: 'Sleep before midnight' },
   { id: 'phone', text: 'Leave the phone in another room at night' },
   { id: 'offline', text: 'One night fully offline', weekly: true },
+  { id: 'checkin', text: 'Check in on myself', weekly: true },
 ];
 export const NOTES = [
   'Stop waiting to feel ready',
   'Say no to one thing a week that you only agreed to out of guilt',
   'Stop explaining your goals to people who didn’t ask',
   'Change your environment, change your life',
+  'Finish one thing before starting another',
+  'Eat food that doesn’t leave you feeling heavy',
+  'Watch what you feed your mind: follow people who help you grow',
 ];
 
 /** Looks of the printed page; the colours and shapes are in month-sheet.css. */

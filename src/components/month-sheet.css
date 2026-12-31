@@ -52,6 +52,10 @@
  .month-paper .wall-key{padding:0;margin:0 0 2.5mm;font-size:10.5px;gap:.3mm 5mm}
  .month-paper.month-wall tbody tr{height:auto}
  .month-paper.month-wall.habit-paper td{height:calc((126mm + var(--extra)) / var(--weeks));padding:.8mm 1mm}
+ /* The notes take three lines, so the days give up a little height. */
+ .month-paper.month-wall.habit-paper:has(.month-notes) td{height:calc((114mm + var(--extra)) / var(--weeks))}
+ .month-wall .month-notes{margin-top:2.5mm;font-size:10px}.month-wall .month-notes ul{grid-template-columns:repeat(3,auto);gap:.3mm 5mm;margin-top:1mm}
+ .many:has(.month-notes) .wall-boxes span{width:4.7mm;height:4.7mm}
  .month-wall td>strong{font-size:10px}
  .wall-boxes{gap:.6mm;margin-top:.4mm}.wall-boxes span{width:6.5mm;height:6.5mm;font-size:8px}.many .wall-boxes span{width:5.2mm;height:5.2mm}
 }

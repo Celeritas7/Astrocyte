@@ -15,7 +15,7 @@ interface PageProps { month: string; rows: SheetRow[]; notes: boolean; weekends:
 function CalendarPage({ month, rows, notes, weekends }: PageProps) {
   const list = monthWeeks(month, weekends);
   return (
-    <article className={`habit-paper month-paper month-wall${rows.length > 12 ? ' many' : ''}`} style={{ '--weeks': list.length } as CSSProperties}>
+    <article className={`habit-paper month-paper month-wall${rows.length > 10 ? ' many' : ''}`} style={{ '--weeks': list.length } as CSSProperties}>
       <h1>{monthName(month)}</h1>
       <ol className="wall-key">{rows.map((r, i) => <li key={r.key}><b>{i + 1}</b> {r.text}{r.weekly && <small> · once a week</small>}{r.breaking && <small> · tick = held off</small>}</li>)}</ol>
       <table>
