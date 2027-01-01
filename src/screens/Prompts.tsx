@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { OwnTag, Screen } from '../components/ui';
+import { readAround, taste } from '../lib/around';
 import { today as localDay } from '../lib/habits';
 import { DAYS, MINUTES, PROMPTS_KEY, SUGGESTED, TEXT_MAX, addInterest, aroundPrompt, changePrompts, readPrompts, type Around, type Own, type Prompts as Saved } from '../lib/prompts';
 
@@ -51,7 +52,7 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
   const change = (f: (p: Saved) => Saved) => { const next = changePrompts(f, userId); setLost(!next); setSaved(next ?? f); };
   const a = saved.around, set = (p: Partial<Around>) => change((s) => ({ ...s, around: { ...s.around, ...p } }));
   const addOne = (t: string) => change((s) => ({ ...s, around: { ...s.around, interests: addInterest(s.around.interests, t) } }));
-  const text = aroundPrompt(a, localDay());
+  const around = readAround(), text = aroundPrompt(a, localDay(), !userId || !around.user || around.user === userId ? taste(around.list) : undefined);
   const take = async (id: string, t: string) => {
     const ok = await copy(t);
     setCopied({ id, ok }); window.clearTimeout(timer.current);
@@ -67,7 +68,7 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
       {back}
       <h1 className="mt-2 text-[22px] font-medium leading-tight">Prompts</h1>
       <div className="mt-2.5"><OwnTag>On this device</OwnTag></div>
-      <p className="mt-3 text-[13px] leading-[1.45] text-ink-2">Fill in once, copy, and paste into any AI app that can search the web.</p>
+      <p className="mt-3 text-[13px] leading-[1.45] text-ink-2">Fill in once, copy, and paste into any AI app that can search the web. Then paste its answer into Around you.</p>
       {lost && <p role="alert" className="mt-3 text-[13px] leading-[1.45] text-amber">This browser is not saving changes. They will be gone when you leave this page.</p>}
 
       <section aria-label="Find things around me" className="mt-6 border border-line-2 bg-panel p-4">

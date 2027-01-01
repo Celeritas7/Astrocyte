@@ -8,13 +8,14 @@ import type { StaysState } from '../lib/useStays';
 import { LocationPanel } from '../components/LocationPanel';
 import type { Novelty as NoveltyReading } from '../lib/novelty';
 import { Novelty, SampleNovelty } from '../components/Novelty';
+import { AroundSoon } from '../components/AroundSoon';
 import { BreakPattern } from '../components/BreakPattern';
 import { QuickLog } from '../components/QuickLog';
 import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } from '../components/ui';
 import { Connectome, DendriteField, SpikeRaster } from '../components/Neural';
 import { THRESHOLD } from '../lib/chart';
 
-export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, flagItem, record, onOpenFlag, onChallenge, onRight, onOpenRecord, onLookBack, onReview, onPrompts }: {
+export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, challenges, flagItem, record, onOpenFlag, onChallenge, onRight, onOpenRecord, onLookBack, onReview, onPrompts, onAround }: {
   scenario: Scenario;
   /** A ?day or ?data preview: everything below the location panel is sample data. */
   preview: boolean;
@@ -35,6 +36,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
   onLookBack: () => void;
   onReview: () => void;
   onPrompts: () => void;
+  onAround: () => void;
 }) {
   const d = todays[scenario];
   const flag = f1 ? f1Flag : d.flagId != null ? flags[d.flagId] : null;
@@ -77,6 +79,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       {/* Yours */}
       <div className="pt-5"><QuickLog store={habits} /></div>
       {!preview && <BreakPattern pattern={reading?.flagged ? reading.pattern : null} userId={stays.userId} />}
+      {!preview && <AroundSoon userId={stays.userId} onOpen={onAround} />}
       {flag?.live && statement}
       {!preview && <RecordStrip r={tally(record)} onOpen={onOpenRecord} />}
       <LocationPanel s={stays} a={reading} />
@@ -84,6 +87,11 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
       {!preview && (
         <button type="button" onClick={onReview} className="mt-6 flex min-h-12 w-full items-center justify-between gap-3 border border-line-2 px-3.5 text-left text-[13px] font-medium">
           <span>Month review <span className="font-normal text-ink-3">· habits, new things, notes</span></span><span aria-hidden="true" className="text-ink-3">›</span>
+        </button>
+      )}
+      {!preview && (
+        <button type="button" onClick={onAround} className="-mt-px flex min-h-12 w-full items-center justify-between gap-3 border border-line-2 px-3.5 text-left text-[13px] font-medium">
+          <span>Around you <span className="font-normal text-ink-3">· events, courses, deadlines</span></span><span aria-hidden="true" className="text-ink-3">›</span>
         </button>
       )}
       {!preview && (

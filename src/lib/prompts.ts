@@ -1,4 +1,5 @@
 // Prompts to copy into an AI app that can search the web. Kept on this device only. Pure apart from `changePrompts`.
+import { FORMAT } from './around';
 import { load } from './store';
 
 export const PROMPTS_KEY = 'astrocyte.prompts.v1';
@@ -39,7 +40,8 @@ export function addInterest(l: string[], text: string): string[] {
   return !t || l.some((i) => i.toLowerCase() === t.toLowerCase()) ? l : [...l, t];
 }
 
-export function aroundPrompt(a: Around, today: string): string {
+/** `taste` = titles the user said yes or no to, from Around you. */
+export function aroundPrompt(a: Around, today: string, taste: { liked: string[]; not: string[] } = { liked: [], not: [] }): string {
   const date = new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   const near = a.near.trim() || '[my station or city]', free = a.free.trim(), budget = a.budget.trim();
   const limits = [`I can travel up to ${a.minutes} minutes.`, free && `I'm free on: ${free}.`, budget && `My budget is about ${budget} per event.`].filter(Boolean).join(' ');
@@ -47,8 +49,10 @@ export function aroundPrompt(a: Around, today: string): string {
     `Today is ${date}. Find things happening around ${near} in the next ${a.days} days${a.interests.length ? ` that match my interests: ${a.interests.join(', ')}` : ''}.`,
     a.interests.length ? 'Also include 2 things outside my interests that I have probably never tried.' : 'Include 2 unusual things that I have probably never tried.',
     limits,
+    [taste.liked.length && `I already chose: ${taste.liked.join('; ')}.`, taste.not.length && `Not for me: ${taste.not.join('; ')}.`, (taste.liked.length || taste.not.length) && "Use this to understand my taste, and don't list these again."].filter(Boolean).join(' '),
     'For each one, give:\n- name, date and time\n- place and travel time\n- price\n- application deadline and number of seats, if any\n- official link\n- one line on why I might like it',
     "Search current sources, including ones in the local language. Answer in English. Put anything with a close deadline or limited seats first. If you can't confirm a date or detail from an official page, say so. Don't invent events.",
     'Finish by picking one at random for me, with one small way to break my routine on the way there.',
-  ].join('\n\n');
+    `At the very end, list everything once more in a code block, one line for each, in exactly this form:\n${FORMAT}\nWrite dates as YYYY-MM-DD, and - for anything you don't know. No other | signs.`,
+  ].filter(Boolean).join('\n\n');
 }
