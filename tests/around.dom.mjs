@@ -69,6 +69,14 @@ await test('add by hand, remove with a second tap, old things are dropped', asyn
   await click('Edit Walk'); await click('Remove from the list'); await click('Tap again'); assert.ok(!list().some((i) => i.title === 'Walk'));
   M.changeAround((l) => [...l, { id: 'o', added: plus(-400), title: 'Ancient', date: plus(-300) }], 'u1', now); assert.ok(!list().some((i) => i.id === 'o'));
 });
+await test('finds from Akatsuki: counted on Today, marked new on the first visit only', async () => {
+  const before = list(); M.changeAround(() => [{ id: 'akatsuki|1', added: now, title: 'Kites', date: plus(20) }, { id: 'own', added: now, title: 'Mine', date: plus(21) }], 'u1', now);
+  await mount('u1', M.AroundSoon); assert.match(document.body.textContent, /1 new · Around you, from Akatsuki/); assert.equal($('button').getAttribute('aria-label'), 'Around you: 1 new');
+  await mount('u2'); await mount('u1', M.AroundSoon); assert.match(document.body.textContent, /1 new/, 'another account does not clear it');
+  await mount(); assert.equal(document.body.textContent.match(/From Akatsuki/g).length, 1); assert.match(document.body.textContent, /New · From Akatsuki/);
+  await click('Going'); assert.match(document.body.textContent, /New · From Akatsuki/, 'still marked during this visit');
+  await mount(); assert.doesNotMatch(document.body.textContent, /New · /); await mount('u1', M.AroundSoon); assert.equal($('#root').textContent, ''); M.changeAround(() => before, 'u1', now);
+});
 await test('another account sees nothing', async () => {
   await mount('u2'); assert.match(document.body.textContent, /different account/); assert.doesNotMatch(document.body.textContent, /Course|Fair/); await mount('u2', M.AroundSoon); assert.equal($('#root').textContent, '');
 });
