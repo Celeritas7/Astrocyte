@@ -71,7 +71,7 @@ Every motion effect is driven by data. Raster density shows pattern strength, ed
 ## Phases
 
 1. **Phase 1 (this):** app shell, all six screens on mock data, PWA on GitHub Pages.
-2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits, Log entries, the flag record and the explore budget are done (see below). Still local: challenges of sample flags, print choices.
+2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits, Log entries, the flag record, the explore budget and the lists on Today are done (see below). Still local: challenges of sample flags, print choices.
 3. **Phase 3: Judgements.** Read location, mood, weather and health from the shared data layer. Compute F1–F5 strengths, confidence and evidence (e.g. a Supabase Edge Function on a schedule). Write flags and verdicts. Calculate the track record from resolved flags.
 4. **Phase 4: Android.** Run `npm i @capacitor/core @capacitor/cli @capacitor/android`, then `npx cap init astrocyte <app.id>` and `npx cap add android`. Native location and health permissions come in here.
 
@@ -115,7 +115,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Right means it matches what happened, not that the pattern is good or bad. Wrong takes an optional reason. An answer can be changed, and a flag that no longer shows can still be answered.
 - The number at the end is right ÷ (right + wrong). Open flags are not in it.
 - An answer does not change F1 itself. A challenge made before this record existed is still shown with its flag, but does not count as an answer.
-- Run `sql/astrocyte_items_flags_R3.sql` once in Supabase → SQL Editor, after R1. Until then habits and logs sync as before and the flag record stays on the device.
+- Needs `sql/astrocyte_items_extras_R5.sql` (see Sync). Until then habits and logs sync as before and the flag record stays on the device.
 
 **Explore budget.** The Budget tab. How many unfamiliar things to try each month, and the ones tried (`src/lib/budget.ts`). It starts empty; the sample October numbers are gone.
 
@@ -123,15 +123,15 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Set up with a week or less left in a month, it starts on the 1st of the next. Things logged before that stay in their own month.
 - A day or note can be corrected later, also in earlier months. Trying more than planned is recorded too.
 - A Log entry with "Spend unit" adds one here with the same id, and undoing it in Log takes it back. Log entries from before this are not counted.
-- Run `sql/astrocyte_items_budget_R4.sql` once in Supabase → SQL Editor, after R1. Until then everything else syncs as before and the budget stays on the device.
+- Needs `sql/astrocyte_items_extras_R5.sql` (see Sync). Until then everything else syncs as before and the budget stays on the device.
 
 **Month review.** Today or Habits → Month review. Each habit's month next to the month before, weekdays next to weekends, the things tried and the notes written that month (`src/lib/review.ts`). It only reads what is already saved, and gives no score.
 
-**Break the pattern.** Today shows one small suggestion a day (`src/lib/breaks.ts`), the same one until it is answered. Done adds it to the explore budget as one new thing, with Undo; Another one passes it over; Not today closes the day. Nothing is counted against skipping. When F1 flags a repeated route or place, a change to that comes first, at most every fourth day. Something answered rests for 14 days. Own suggestions can be added and the general ones switched off. Choices and answers stay in `astrocyte.breaks.v1` on this device; only Done reaches the budget, which syncs. This replaces the weekly "Suggest a change" switch in the location panel.
+**Break the pattern.** Today shows one small suggestion a day (`src/lib/breaks.ts`), the same one until it is answered. Done adds it to the explore budget as one new thing, with Undo; Another one passes it over; Not today closes the day. Nothing is counted against skipping. When F1 flags a repeated route or place, a change to that comes first, at most every fourth day. Something answered rests for 14 days. Own suggestions can be added and the general ones switched off. Choices and answers are in `astrocyte.breaks.v1` and sync. This replaces the weekly "Suggest a change" switch in the location panel.
 
-**Around you.** Today → Around you (`src/lib/around.ts`). A list of events and courses with dates, application deadlines and links, the nearest first. The prompt asks the AI for a fixed list at the end of its answer; paste the whole answer and the lines are read, shown, and added only after a second tap. Things can also be added by hand. Going, Applied, Not for me; once something is over, "I went" adds it to the explore budget. Today shows deadlines within a week and plans for today or tomorrow. The latest eight Going and Not for me titles are written into the prompt. Everything stays in `astrocyte.around.v1` on this device and is dropped about 6 months after its date. Only http and https links are kept.
+**Around you.** Today → Around you (`src/lib/around.ts`). A list of events and courses with dates, application deadlines and links, the nearest first. The prompt asks the AI for a fixed list at the end of its answer; paste the whole answer and the lines are read, shown, and added only after a second tap. Things can also be added by hand. Going, Applied, Not for me; once something is over, "I went" adds it to the explore budget. Today shows deadlines within a week and plans for today or tomorrow. The latest eight Going and Not for me titles are written into the prompt. The list is in `astrocyte.around.v1`, syncs, and drops things about 6 months after their date. Only http and https links are kept.
 
-**Prompts.** Today → Prompts. A standard prompt for finding things nearby fills itself in from a place, interests, travel time, free days and budget (`src/lib/prompts.ts`), ready to copy into an AI app that can search the web. Own prompts can be added, edited, copied and removed. Everything stays in `astrocyte.prompts.v1` on this device; it is not synced, not in the JSON backup, and the app sends it nowhere.
+**Prompts.** Today → Prompts. A standard prompt for finding things nearby fills itself in from a place, interests, travel time, free days and budget (`src/lib/prompts.ts`), ready to copy into an AI app that can search the web. Own prompts can be added, edited, copied and removed. It is in `astrocyte.prompts.v1` and syncs; it is not in the JSON backup, and the app sends it to no AI service.
 
 - A habit counts from its first record. Building: days done or partly done, out of all days except rest days, an unfinished today, and blank weekends of a weekdays-only plan. Breaking: days held off, out of the days with an outcome.
 - A day without an answer is shown as "not logged", not as missed. A weekly idea shows a number of days, without "out of".
@@ -141,10 +141,11 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 
 ## Sync
 
-Habits, Log entries, the flag record and the explore budget sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
+Habits, Log entries, the flag record, the explore budget, Around you, Prompts and daily suggestions sync through one table, `astrocyte_items`. Run `sql/astrocyte_items_R1.sql` once in Supabase → SQL Editor; until then everything stays on the device and Habits says so.
 
 - The device copy is the working copy, so the app works offline. A sync runs on sign-in, 1.5 seconds after a change, and when the app comes to the front or back online.
 - One row per habit, day outcome, tap and Log entry (`src/lib/sync.ts`). Taps from two devices add up. For a flag, the latest answer wins, and two copies of the same flag become one. If the same item was changed on both, the last device to sync wins. Deleting a habit wins over changes to it.
+- Around you, Prompts and daily suggestions need `sql/astrocyte_items_extras_R5.sql`, run once after R1; it includes R3 and R4. Until then they stay on the device and everything else syncs as before. If one of these lists goes missing or unreadable on a device, the next sync brings it back from the account (`src/lib/extras.ts`).
 - Unnamed habits with no record, print choices and challenges of sample flags are not synced.
 - Before a device's first sync, its habits and log are copied to `astrocyte.before-sync` in localStorage.
 - Row-level security lets each account reach only its own rows. The content is not end-to-end encrypted: whoever administers the Supabase project can read it.
@@ -165,7 +166,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`, `npm run test:prompts`, `npm run test:breaks`, `npm run test:around`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`, `npm run test:prompts`, `npm run test:breaks`, `npm run test:around`, `npm run test:extras`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

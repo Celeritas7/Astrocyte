@@ -1,4 +1,4 @@
-// Prompts to copy into an AI app that can search the web. Kept on this device only. Pure apart from `changePrompts`.
+// Prompts to copy into an AI app that can search the web. Kept on this device, and synced. Pure apart from `changePrompts`.
 import { FORMAT } from './around';
 import { load } from './store';
 
@@ -32,6 +32,7 @@ export function readPrompts(x: unknown = load<unknown>(PROMPTS_KEY, null)): Prom
 export function changePrompts(f: (p: Prompts) => Prompts, user: string | null): Prompts | null {
   const next = f(readPrompts());
   try { localStorage.setItem(PROMPTS_KEY, JSON.stringify(user ? { ...next, user } : next)); } catch { return null; }
+  window.dispatchEvent(new Event('astrocyte:changed'));
   return next;
 }
 /** Trimmed, and never twice. */

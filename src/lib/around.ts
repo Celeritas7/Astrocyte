@@ -1,4 +1,4 @@
-// Around you: events and courses found with the prompt, with their dates and deadlines. Kept on this device only.
+// Around you: events and courses found with the prompt, with their dates and deadlines. Kept on this device, and synced.
 import { load } from './store';
 
 export const AROUND_KEY = 'astrocyte.around.v1';
@@ -45,6 +45,7 @@ const last = (i: New) => i.end ?? i.date ?? i.deadline;
 export function changeAround(f: (l: Found[]) => Found[], user: string | null, today: string): Around | null {
   const from = iso(time(today) - KEEP * 86400000), list = f(readAround().list).filter((i) => (last(i) ?? i.added) >= from).slice(-MAX), next = user ? { user, list } : { list };
   try { localStorage.setItem(AROUND_KEY, JSON.stringify(next)); } catch { return null; }
+  window.dispatchEvent(new Event('astrocyte:changed'));
   return next;
 }
 

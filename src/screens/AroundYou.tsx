@@ -4,7 +4,8 @@ import { AROUND_KEY, budgetId, changeAround, clean, daysTo, groups, openDeadline
 import { add, changeBudget, remove } from '../lib/budget';
 import { today as localDay } from '../lib/habits';
 import { load } from '../lib/store';
-import { META } from '../lib/sync';
+import { META, SYNCED } from '../lib/sync';
+import { listsLabel, listsText, useSyncState } from '../lib/useSync';
 
 const field = 'h-11 w-full min-w-0 border border-line-2 bg-transparent px-3 text-base text-amber placeholder:text-ink-3';
 const quiet = 'min-h-11 border border-line-2 px-3.5 text-[13px] font-medium text-ink-2';
@@ -76,11 +77,13 @@ export function AroundYou({ userId = null, onBack, onPrompts }: { userId?: strin
   /** 'paste', 'new', or the id being edited. */
   const [open, setOpen] = useState<string | null>(null);
   const [rest, setRest] = useState(false);
+  const sync = useSyncState();
   useEffect(() => {
     const front = () => setToday(localDay());
     const stored = (e: StorageEvent) => { if (e.key === AROUND_KEY) setSaved(readAround()); };
-    document.addEventListener('visibilitychange', front); window.addEventListener('storage', stored);
-    return () => { document.removeEventListener('visibilitychange', front); window.removeEventListener('storage', stored); };
+    const pulled = () => setSaved(readAround());
+    document.addEventListener('visibilitychange', front); window.addEventListener('storage', stored); window.addEventListener(SYNCED, pulled);
+    return () => { window.removeEventListener(SYNCED, pulled); document.removeEventListener('visibilitychange', front); window.removeEventListener('storage', stored); };
   }, []);
 
   const back = <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 items-center self-start px-1 font-mono text-xs text-ink-2">‹ Back</button>;
@@ -119,7 +122,7 @@ export function AroundYou({ userId = null, onBack, onPrompts }: { userId?: strin
   return (
     <Screen className="pb-8">
       {back}{title}
-      <div className="mt-2.5"><OwnTag>On this device</OwnTag></div>
+      <div className="mt-2.5"><OwnTag>{listsLabel(sync)}</OwnTag></div>
       {!saved.list.length && <p className="mt-3 text-[13px] leading-[1.5] text-ink-2">Events and courses you find, with their dates and deadlines. Copy the prompt, search with it in an AI app, then paste the answer here.</p>}
       {lost && <p role="alert" className="mt-3 text-[13px] leading-[1.45] text-amber">This browser is not saving changes. They will be gone when you leave this page.</p>}
 
@@ -138,7 +141,7 @@ export function AroundYou({ userId = null, onBack, onPrompts }: { userId?: strin
         <button type="button" aria-expanded={rest} onClick={() => setRest(!rest)} className="flex min-h-11 w-full items-center justify-between border-b border-line text-left text-[13px] text-ink-3"><span>Earlier and not for me · {g.rest.length}</span><span aria-hidden="true">{rest ? '−' : '+'}</span></button>
         {rest && <ul>{g.rest.map((i) => card(i, 'rest'))}</ul>}
       </section>}
-      <p className="mt-5 text-xs leading-[1.5] text-ink-3">Saved on this device only, for about 6 months after the date. “I went” counts as one new thing in Budget. Your latest Going and Not for me answers are added to the prompt, so the next search fits better.</p>
+      <p className="mt-5 text-xs leading-[1.5] text-ink-3">{listsText(sync)} Kept for about 6 months after the date. “I went” counts as one new thing in Budget. Your latest Going and Not for me answers are added to the prompt, so the next search fits better.</p>
     </Screen>
   );
 }

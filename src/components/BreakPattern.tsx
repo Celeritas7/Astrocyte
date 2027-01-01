@@ -4,7 +4,8 @@ import { BREAKS, BREAKS_KEY, another, answer, budgetId, changeBreaks, pick, read
 import { add, changeBudget, remove } from '../lib/budget';
 import { today as localDay } from '../lib/habits';
 import { load } from '../lib/store';
-import { META } from '../lib/sync';
+import { META, SYNCED } from '../lib/sync';
+import { listsText, useSyncState } from '../lib/useSync';
 
 const quiet = 'min-h-11 flex-1 border border-line-2 px-2 text-[13px] font-medium text-ink-2';
 
@@ -15,11 +16,13 @@ export function BreakPattern({ pattern, userId }: { /** The user's own repeated 
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   const [lost, setLost] = useState(false);
+  const sync = useSyncState();
   useEffect(() => {
     const front = () => setDay(localDay());
     const stored = (e: StorageEvent) => { if (e.key === BREAKS_KEY) setB(readBreaks()); };
-    document.addEventListener('visibilitychange', front); window.addEventListener('storage', stored);
-    return () => { document.removeEventListener('visibilitychange', front); window.removeEventListener('storage', stored); };
+    const pulled = () => setB(readBreaks());
+    document.addEventListener('visibilitychange', front); window.addEventListener('storage', stored); window.addEventListener(SYNCED, pulled);
+    return () => { window.removeEventListener(SYNCED, pulled); document.removeEventListener('visibilitychange', front); window.removeEventListener('storage', stored); };
   }, []);
   if (userId && b.user && b.user !== userId) return null; // another account's answers
 
@@ -64,7 +67,7 @@ export function BreakPattern({ pattern, userId }: { /** The user's own repeated 
             {b.own.map((i) => <li key={i.id} className="flex min-h-11 items-center justify-between gap-3 border-b border-line text-[13px] text-amber"><span className="py-2 [overflow-wrap:anywhere]">{i.text}</span><button type="button" aria-label={`Remove ${i.text}`} onClick={() => change((x) => ({ ...x, own: x.own.filter((o) => o.id !== i.id) }))} className="min-h-11 flex-none pl-3 text-ink-2">Remove</button></li>)}
             {BREAKS.map((i) => <li key={i.id} className="border-b border-line"><label className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-[13px] text-ink-2"><span>{i.text}{i.weekday && <span className="text-ink-3"> · Mon to Fri</span>}</span><input type="checkbox" checked={!b.off.includes(i.id)} onChange={() => flip(i.id)} className="size-5 flex-none accent-violet" /></label></li>)}
           </ul>
-          <p className="mt-2.5 text-xs leading-[1.5] text-ink-3">When your location shows a repeated route or place, a change to it comes first. Your choices stay on this device. What you mark Done goes to Budget.</p>
+          <p className="mt-2.5 text-xs leading-[1.5] text-ink-3">When your location shows a repeated route or place, a change to it comes first. What you mark Done goes to Budget. {listsText(sync)}</p>
         </div>
       )}
     </section>
