@@ -347,16 +347,3 @@ export function toTrajectory(stays: Stay[], now: number): Trajectory | null {
     axis: [dayLabel(series[0].day), 'today'], axisNote: 'band = 1 − confidence',
   };
 }
-
-/** Optional ideas. Only shown when the user has switched them on. */
-export function ideas(p: Pattern): string[] {
-  const to = p.stops[p.stops.length - 1];
-  if (p.kind === 'place') return [`Try somewhere other than ${to} once this week`, `Go to ${to} at a different time once this week`];
-  return [
-    p.toHome ? 'Try a different street home once this week' : `Try a different street to ${to} once this week`,
-    'Leave half an hour earlier or later once this week',
-    'Add one stop you have not been to before this week',
-  ];
-}
-/** Monday of the current Tokyo week. A dismissed idea stays away until the next one. */
-export const weekOf = (ms: number) => { const d = tokyoDay(ms); return addDays(d, -((weekday(d) + 6) % 7)); };

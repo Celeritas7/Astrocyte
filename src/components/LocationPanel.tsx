@@ -1,32 +1,7 @@
-import { useState } from 'react';
-import { MIN_DAYS, claim, ideas, weekOf, type Autopilot } from '../lib/autopilot';
-import { load, save } from '../lib/store';
+import { MIN_DAYS, claim, type Autopilot } from '../lib/autopilot';
 import type { StaysState } from '../lib/useStays';
 
 const when = (ms: number) => new Date(ms).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-
-/** One idea at a time, off until switched on. Dismissing it is quiet until next week. */
-function Suggest({ a, now }: { a: Autopilot; now: number }) {
-  const [st, setSt] = useState(() => ({ on: false, turn: 0, quiet: '', ...load<{ on?: boolean; turn?: number; quiet?: string }>('astrocyte.suggest', {}) }));
-  const set = (patch: Partial<typeof st>) => { const next = { ...st, ...patch }; setSt(next); save('astrocyte.suggest', next); };
-  const list = a.flagged && a.pattern ? ideas(a.pattern) : [];
-  const week = weekOf(now);
-  return (
-    <div className="mt-1">
-      <button type="button" role="switch" aria-checked={st.on} onClick={() => set({ on: !st.on })}
-        className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-[13px] text-ink-2">
-        Suggest a change
-        <span className={`label border px-2 py-1.5 text-[10px] ${st.on ? 'border-violet text-violet-ink' : 'border-line-2 text-ink-3'}`}>{st.on ? 'On' : 'Off'}</span>
-      </button>
-      {st.on && (list.length > 0 && st.quiet !== week ? (
-        <div className="flex items-center justify-between gap-4 border border-line-2 py-1 pl-3.5">
-          <p className="text-[13px] leading-[1.45]">{list[st.turn % list.length]}</p>
-          <button type="button" onClick={() => set({ quiet: week, turn: st.turn + 1 })} className="min-h-11 flex-none px-3.5 text-[13px] text-ink-2">Dismiss</button>
-        </div>
-      ) : <p className="font-mono text-[11px] leading-[1.4] text-ink-3">{list.length ? 'Nothing more this week.' : 'Nothing to suggest right now.'}</p>)}
-    </div>
-  );
-}
 
 function Reading({ a }: { a: Autopilot }) {
   if (!a.enough) return <p className="mt-2 text-[13px] leading-[1.45] text-ink-2">Too little data · {a.days} of {MIN_DAYS} days. F1 below is sample data until then.</p>;
@@ -47,7 +22,6 @@ export function LocationPanel({ s, a }: { s: StaysState; a: Autopilot | null }) 
         {s.account === 'in' && has && <span className="normal-case">{s.failed ? 'Saved copy · ' : ''}read {when(s.at!)}</span>}
       </div>
       {s.account === 'in' && (has && a ? <Reading a={a} /> : <p className="mt-2 text-[13px] text-ink-2">{s.loading ? 'Reading…' : 'No location yet'}</p>)}
-      {s.account === 'in' && has && a?.enough && <Suggest a={a} now={s.at!} />}
       {s.account === 'in' && (
         <div className="mt-2 flex gap-5 text-[13px] text-ink-2">
           <button type="button" disabled={s.loading} onClick={s.refresh} className="min-h-11 disabled:text-ink-3">{s.loading ? 'Reading…' : 'Read again'}</button>

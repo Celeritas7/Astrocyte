@@ -184,6 +184,4 @@ test('trajectory uses only what was known each day; wording stays an observation
   const t = A.toTrajectory(stays, night), a = A.analyse(stays, night);
   assert.equal(t.now, a.strength); assert.equal(t.points.length, 14);
   assert.doesNotMatch(JSON.stringify(A.toFlag(a)), /should|try |avoid|better|bad/i);
-  assert.equal(A.ideas(a.route)[0], 'Try a different street home once this week');
-  assert.equal(A.weekOf(night), '2026-11-16');
 });

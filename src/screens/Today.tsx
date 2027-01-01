@@ -8,6 +8,7 @@ import type { StaysState } from '../lib/useStays';
 import { LocationPanel } from '../components/LocationPanel';
 import type { Novelty as NoveltyReading } from '../lib/novelty';
 import { Novelty, SampleNovelty } from '../components/Novelty';
+import { BreakPattern } from '../components/BreakPattern';
 import { QuickLog } from '../components/QuickLog';
 import { Bar, FiringDot, OwnTag, RecordStrip, SampleTag, Screen, ScreenHeader } from '../components/ui';
 import { Connectome, DendriteField, SpikeRaster } from '../components/Neural';
@@ -75,6 +76,7 @@ export function Today({ scenario, preview, novelty, f1, f1Flag, stays, reading, 
 
       {/* Yours */}
       <div className="pt-5"><QuickLog store={habits} /></div>
+      {!preview && <BreakPattern pattern={reading?.flagged ? reading.pattern : null} userId={stays.userId} />}
       {flag?.live && statement}
       {!preview && <RecordStrip r={tally(record)} onOpen={onOpenRecord} />}
       <LocationPanel s={stays} a={reading} />
