@@ -127,6 +127,8 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 
 **Month review.** Today or Habits → Month review. Each habit's month next to the month before, weekdays next to weekends, the things tried and the notes written that month (`src/lib/review.ts`). It only reads what is already saved, and gives no score.
 
+**Prompts.** Today → Prompts. A standard prompt for finding things nearby fills itself in from a place, interests, travel time, free days and budget (`src/lib/prompts.ts`), ready to copy into an AI app that can search the web. Own prompts can be added, edited, copied and removed. Everything stays in `astrocyte.prompts.v1` on this device; it is not synced, not in the JSON backup, and the app sends it nowhere.
+
 - A habit counts from its first record. Building: days done or partly done, out of all days except rest days, an unfinished today, and blank weekends of a weekdays-only plan. Breaking: days held off, out of the days with an outcome.
 - A day without an answer is shown as "not logged", not as missed. A weekly idea shows a number of days, without "out of".
 - While a month is running, the month before is counted for the same first days.
@@ -159,7 +161,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`, `npm run test:prompts`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

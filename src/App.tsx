@@ -18,6 +18,7 @@ import { LookBack } from './screens/LookBack';
 import { FlagDetail } from './screens/FlagDetail';
 import { FlagRecord } from './screens/FlagRecord';
 import { MonthReview } from './screens/MonthReview';
+import { Prompts } from './screens/Prompts';
 import { SelfModel } from './screens/SelfModel';
 import { Habits } from './screens/Habits';
 import { Log } from './screens/Log';
@@ -46,10 +47,11 @@ export default function App() {
   useEffect(() => save('astrocyte.challenges', challenges), [challenges]);
   const [looking, setLooking] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [prompting, setPrompting] = useState(false);
   const [recordOpen, setRecordOpen] = useState(false);
   /** The flag being marked wrong, from the user's own record. */
   const [wrongFor, setWrongFor] = useState<FlagItem | null>(null);
-  useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId, looking, reviewing, recordOpen]);
+  useEffect(() => { window.scrollTo(0, 0); }, [tab, flagId, looking, reviewing, prompting, recordOpen]);
 
   const stays = useStays();
   const sync = useSync(stays.userId);
@@ -72,9 +74,10 @@ export default function App() {
   const undo = (f: FlagItem | null) => { if (f) flagLog.say(f.id, null); };
   /** A flag from the user's own data goes to the record; a sample one keeps the challenge demo. */
   const challenge = (id: number) => (id === f1Flag?.id ? setWrongFor(flagLog.current) : setSheetFor(id));
-  const goTab = (t: Tab) => { setFlagId(null); setLooking(false); setReviewing(false); setRecordOpen(false); setTab(t); save('astrocyte.tab', t); };
+  const goTab = (t: Tab) => { setFlagId(null); setLooking(false); setReviewing(false); setPrompting(false); setRecordOpen(false); setTab(t); save('astrocyte.tab', t); };
   useBackLayer(looking, () => setLooking(false));
   useBackLayer(reviewing, () => setReviewing(false));
+  useBackLayer(prompting, () => setPrompting(false));
   useBackLayer(recordOpen, () => setRecordOpen(false));
   useBackLayer(flag != null, () => setFlagId(null));
   useBackLayer(sheetFlag != null, () => setSheetFor(null));
@@ -91,8 +94,10 @@ export default function App() {
     screen = <LookBack s={days} onBack={() => setLooking(false)} />;
   } else if (reviewing) {
     screen = <MonthReview userId={stays.userId} onBack={() => setReviewing(false)} />;
+  } else if (prompting) {
+    screen = <Prompts userId={stays.userId} onBack={() => setPrompting(false)} />;
   } else if (tab === 'today') {
-    screen = <Today scenario={scenario} preview={dayParam || thin} novelty={fresh} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} flagItem={flagLog.current} record={flagLog.list} onOpenFlag={setFlagId} onChallenge={challenge} onRight={() => right(flagLog.current)} onOpenRecord={() => setRecordOpen(true)} onLookBack={() => setLooking(true)} onReview={() => setReviewing(true)} />;
+    screen = <Today scenario={scenario} preview={dayParam || thin} novelty={fresh} f1={f1} f1Flag={f1Flag} stays={stays} reading={reading} challenges={challenges} flagItem={flagLog.current} record={flagLog.list} onOpenFlag={setFlagId} onChallenge={challenge} onRight={() => right(flagLog.current)} onOpenRecord={() => setRecordOpen(true)} onLookBack={() => setLooking(true)} onReview={() => setReviewing(true)} onPrompts={() => setPrompting(true)} />;
   } else if (tab === 'self') {
     screen = <SelfModel thin={thin} f1={f1Line} />;
   } else if (tab === 'habits') {
