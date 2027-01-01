@@ -64,6 +64,14 @@ await test('lists of another account are neither sent nor changed', async () => 
   const s = server(), a = device('someone'); fill(a); const before = a.m.get(A.AROUND_KEY); await a.sync(s, 'me'); await a.sync(s, 'me');
   assert.equal(s.live('around').length, 0); assert.equal(a.m.get(A.AROUND_KEY), before);
 });
+await test('finds from Akatsuki arrive as they are, count as new once, and stay removed', async () => {
+  const s = server(), a = device(); fill(a); await a.sync(s);
+  const id = 'akatsuki|1a2b', add = async () => { if (!s.rows.has(`around/${id}`)) await s.push([{ kind: 'around', id, data: { id, title: 'Kite day', added: T, date: '2027-01-24', link: 'https://example.org/k' }, deleted: false }]); };
+  await add(); const n = s.pushes; await a.sync(s); assert.equal(s.pushes, n, 'nothing is written back');
+  const l = a.around(); assert.deepEqual(A.unseen(l, T).map((i) => i.title), ['Kite day']); assert.deepEqual(A.unseen(l, '2027-01-25'), []); assert.deepEqual(A.unseen(l.map((i) => ({ ...i, say: 'no' })), T), []);
+  A.markSeen(l); assert.deepEqual(A.unseen(l, T), []);
+  a.around((x) => x.filter((i) => i.id !== id)); await a.sync(s); await add(); await a.sync(s); assert.ok(!a.around().some((i) => i.id === id)); assert.equal(s.rows.get(`around/${id}`).deleted, true);
+});
 await test('rows this version cannot read are ignored, not deleted', async () => {
   const s = server(); await s.push([{ kind: 'around', id: 'odd', data: { name: 5 }, deleted: false }, { kind: 'prompt', id: 'later|1', data: { a: 1 }, deleted: false }, { kind: 'around', id: 'bad', data: { title: 'B', added: T, link: 'javascript:alert(1)' }, deleted: false }]);
   const a = device(); await a.sync(s); await a.sync(s); assert.deepEqual(a.around().map((i) => [i.id, i.link]), [['bad', undefined]]); assert.ok(!s.rows.get('around/odd').deleted && !s.rows.get('prompt/later|1').deleted);

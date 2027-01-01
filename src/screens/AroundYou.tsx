@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { OwnTag, Screen } from '../components/ui';
-import { AROUND_KEY, budgetId, changeAround, clean, daysTo, groups, openDeadline, parse, readAround, same, type Around, type Found, type New } from '../lib/around';
+import { AROUND_KEY, budgetId, changeAround, clean, daysTo, fromAkatsuki, groups, markSeen, openDeadline, parse, readAround, same, unseen, type Around, type Found, type New } from '../lib/around';
 import { add, changeBudget, remove } from '../lib/budget';
 import { today as localDay } from '../lib/habits';
 import { load } from '../lib/store';
@@ -86,9 +86,19 @@ export function AroundYou({ userId = null, onBack, onPrompts }: { userId?: strin
     return () => { window.removeEventListener(SYNCED, pulled); document.removeEventListener('visibilitychange', front); window.removeEventListener('storage', stored); };
   }, []);
 
+  const other = !!(userId && saved.user && saved.user !== userId);
+  /** Marked as new for as long as this page stays open. */
+  const [fresh, setFresh] = useState<string[]>([]);
+  useEffect(() => {
+    if (other) return;
+    const ids = unseen(saved.list, today).map((i) => i.id);
+    if (ids.length) setFresh((f) => [...f, ...ids]);
+    markSeen(saved.list);
+  }, [saved.list, today, other]);
+
   const back = <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 items-center self-start px-1 font-mono text-xs text-ink-2">‹ Back</button>;
   const title = <h1 className="mt-2 text-[22px] font-medium leading-tight">Around you</h1>;
-  if (userId && saved.user && saved.user !== userId) return <Screen>{back}{title}<p className="pt-4 text-[13px] leading-[1.5] text-ink-2">The list on this device belongs to a different account, so it is not shown.</p></Screen>;
+  if (other) return <Screen>{back}{title}<p className="pt-4 text-[13px] leading-[1.5] text-ink-2">The list on this device belongs to a different account, so it is not shown.</p></Screen>;
 
   const change = (f: (l: Found[]) => Found[]) => { const next = changeAround(f, userId, today); setLost(!next); setSaved(next ?? ((s) => ({ ...s, list: f(s.list) }))); };
   const set = (id: string, p: Partial<Found>) => change((l) => l.map((i) => (i.id === id ? { ...i, ...p } : i)));
@@ -105,6 +115,7 @@ export function AroundYou({ userId = null, onBack, onPrompts }: { userId?: strin
         <h3 className={`text-[15px] font-medium leading-[1.35] [overflow-wrap:anywhere] ${kind === 'rest' ? 'text-ink-2' : ''}`}>{i.title}</h3>
         <button type="button" aria-label={`Edit ${i.title}`} aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)} className="-my-2.5 min-h-11 flex-none pl-2 text-[13px] text-ink-3">Edit</button>
       </div>
+      {fromAkatsuki(i) && <p className="label mt-1.5 text-ink-3">{fresh.includes(i.id) && <span className="text-violet-ink">New · </span>}From Akatsuki</p>}
       <Facts i={i} today={today} />
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         {kind === 'open' && <><button type="button" onClick={() => set(i.id, { say: 'going' })} className="min-h-11 border border-violet px-3.5 text-[13px] font-medium text-violet-ink">Going</button><button type="button" onClick={() => set(i.id, { say: 'no' })} className={quiet}>Not for me</button></>}

@@ -1,5 +1,5 @@
 // Around you: events and courses found with the prompt, with their dates and deadlines. Kept on this device, and synced.
-import { load } from './store';
+import { load, save } from './store';
 
 export const AROUND_KEY = 'astrocyte.around.v1';
 export interface Found {
@@ -93,3 +93,13 @@ export function soon(l: Found[], today: string): Soon[] {
 export const taste = (l: Found[]) => { const of = (s: 'going' | 'no') => l.filter((i) => i.say === s).slice(-8).map((i) => i.title); return { liked: of('going'), not: of('no') }; };
 /** The id of its line in the explore budget. */
 export const budgetId = (id: string) => `around|${id}`;
+
+/** Akatsuki adds its weekly finds straight to the synced table, with ids that start like this. */
+export const fromAkatsuki = (i: Found) => i.id.startsWith('akatsuki|');
+const SEEN_KEY = 'astrocyte.around-seen';
+/** Akatsuki's finds that were not on the screen yet and still wait for an answer. Kept for each device. */
+export function unseen(l: Found[], today: string): Found[] {
+  const s = load<unknown>(SEEN_KEY, []), seen = new Set(Array.isArray(s) ? s : []);
+  return l.filter((i) => fromAkatsuki(i) && !seen.has(i.id) && !i.say && !isPast(i, today));
+}
+export const markSeen = (l: Found[]) => save(SEEN_KEY, l.filter(fromAkatsuki).map((i) => i.id));
