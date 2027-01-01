@@ -43,6 +43,13 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
   /** The own prompt being edited; 'new' = one that is not saved yet. */
   const [editing, setEditing] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  /** Typed but not added yet: it is added when the screen closes too, such as with the phone's Back. */
+  const pending = useRef('');
+  pending.current = typed;
+  useEffect(() => () => {
+    const t = pending.current;
+    if (t.trim()) changePrompts((s) => ({ ...s, around: { ...s.around, interests: addInterest(s.around.interests, t) } }), userId);
+  }, [userId]);
   useEffect(() => {
     const stored = (e: StorageEvent) => { if (e.key === PROMPTS_KEY) setSaved(readPrompts()); };
     const pulled = () => setSaved(readPrompts());
@@ -56,6 +63,7 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
   const change = (f: (p: Saved) => Saved) => { const next = changePrompts(f, userId); setLost(!next); setSaved(next ?? f); };
   const a = saved.around, set = (p: Partial<Around>) => change((s) => ({ ...s, around: { ...s.around, ...p } }));
   const addOne = (t: string) => change((s) => ({ ...s, around: { ...s.around, interests: addInterest(s.around.interests, t) } }));
+  const addTyped = () => { if (typed.trim()) addOne(typed); setTyped(''); };
   const around = readAround(), text = aroundPrompt(a, localDay(), !userId || !around.user || around.user === userId ? taste(around.list) : undefined);
   const take = async (id: string, t: string) => {
     const ok = await copy(t);
@@ -85,8 +93,9 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
           {a.interests.map((i) => <button key={i} type="button" aria-label={`Remove ${i}`} onClick={() => set({ interests: a.interests.filter((x) => x !== i) })} className={`${chip} border-amber/60 text-amber [overflow-wrap:anywhere]`}>{i}<span aria-hidden="true" className="text-ink-3">×</span></button>)}
           {suggested.map((i) => <button key={i} type="button" aria-label={`Add ${i}`} onClick={() => addOne(i)} className={`${chip} border-dashed border-line-2 text-ink-2`}>+ {i}</button>)}
         </div>
-        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); addOne(typed); setTyped(''); }}>
-          <input aria-label="Another interest" placeholder="Another interest" maxLength={60} value={typed} onChange={(e) => setTyped(e.target.value)} className={field} />
+        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); addTyped(); }}>
+          {/* Added when the field is left. Switching to another app keeps the field active, so a half-typed word waits. */}
+          <input aria-label="Another interest" placeholder="Another interest" maxLength={60} value={typed} onChange={(e) => setTyped(e.target.value)} onBlur={(e) => { if (document.activeElement !== e.target) addTyped(); }} className={field} />
           <button type="submit" disabled={!typed.trim()} className={`${quiet} disabled:opacity-40`}>Add</button>
         </form>
 

@@ -47,6 +47,14 @@ await test('own prompts: add, copy, edit, cancel, and remove with a second tap',
   await click('Deadlines'); await type($('textarea'), 'Changed'); await click('Save prompt'); assert.deepEqual(stored().own.map((o) => o.text), ['Changed']);
   await click('Deadlines'); await click('Remove this prompt'); assert.equal(stored().own.length, 1); await click('Tap again'); assert.equal(stored().own.length, 0);
 });
+await test('a typed interest is added on leaving the field or the screen, once', async () => {
+  const box = () => $('input[aria-label="Another interest"]'), list = () => stored().around.interests, before = list();
+  box().focus(); await type(box(), 'Kites'); await act(async () => box().blur()); assert.deepEqual(list(), [...before, 'Kites']); assert.equal(box().value, '');
+  box().focus(); await type(box(), 'kites'); await act(async () => box().blur()); assert.deepEqual(list(), [...before, 'Kites'], 'not twice'); assert.equal(box().value, '');
+  box().focus(); await type(box(), 'Half'); await act(async () => box().dispatchEvent(new dom.window.FocusEvent('focusout', { bubbles: true }))); assert.deepEqual(list(), [...before, 'Kites'], 'another app: the field stays active');
+  await act(() => root.unmount()); root = null; assert.deepEqual(list(), [...before, 'Kites', 'Half']); await mount();
+  await click('Remove Half'); await click('Remove Kites'); assert.deepEqual(list(), before);
+});
 await test('when copying is refused, the whole text is shown to select', async () => {
   allow = false; await click('Copy prompt'); assert.match(document.body.textContent, /Copying did not work here/); assert.ok(!$('[data-prompt]').className.includes('line-clamp')); allow = true;
 });
