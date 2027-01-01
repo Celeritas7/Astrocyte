@@ -168,7 +168,7 @@ export function Budget({ userId = null }: { userId?: string | null }) {
           <p className="mt-1.5 text-xs leading-[1.5] text-ink-3">A new number counts from {v.target != null ? 'this month' : name(v.next!.month)} on; earlier months keep theirs. What is left does not carry over. “Spend unit” in Log counts here too.</p>
         </div>
       )}
-      <p className="mt-2.5 text-xs leading-[1.5] text-ink-3">{sync.status === 'budget' || sync.status === 'flags' ? 'The budget is saved on this device only. To sync it, run sql/astrocyte_items_budget_R4.sql in Supabase.' : syncLabel(sync)}</p>
+      <p className="mt-2.5 text-xs leading-[1.5] text-ink-3">{sync.status === 'budget' || sync.status === 'flags' ? 'The budget is saved on this device only. To sync it, run sql/astrocyte_items_extras_R5.sql in Supabase.' : syncLabel(sync)}</p>
       <DendriteField className="-mx-5 min-h-6" />
     </Screen>
   );

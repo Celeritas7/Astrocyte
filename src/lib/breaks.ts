@@ -1,4 +1,4 @@
-// Break the pattern: one small suggestion a day. Kept on this device; only what was done goes to the explore budget.
+// Break the pattern: one small suggestion a day. Kept on this device, and synced. What was done also goes to the explore budget.
 import { UNNAMED, type Pattern } from './autopilot';
 import { load } from './store';
 
@@ -65,6 +65,7 @@ export function changeBreaks(f: (b: Breaks) => Breaks, user: string | null, toda
   const next = f(readBreaks()), from = before(today, KEEP);
   next.days = Object.fromEntries(Object.entries(next.days).filter(([d]) => d >= from));
   try { localStorage.setItem(BREAKS_KEY, JSON.stringify(user ? { ...next, user } : next)); } catch { return null; }
+  window.dispatchEvent(new Event('astrocyte:changed'));
   return next;
 }
 

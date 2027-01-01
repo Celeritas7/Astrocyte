@@ -3,6 +3,8 @@ import { OwnTag, Screen } from '../components/ui';
 import { readAround, taste } from '../lib/around';
 import { today as localDay } from '../lib/habits';
 import { DAYS, MINUTES, PROMPTS_KEY, SUGGESTED, TEXT_MAX, addInterest, aroundPrompt, changePrompts, readPrompts, type Around, type Own, type Prompts as Saved } from '../lib/prompts';
+import { SYNCED } from '../lib/sync';
+import { listsLabel, listsText, useSyncState } from '../lib/useSync';
 
 const field = 'h-11 w-full min-w-0 border border-line-2 bg-transparent px-3 text-base text-amber placeholder:text-ink-3';
 const quiet = 'min-h-11 border border-line-2 px-4 text-[13px] text-ink-2';
@@ -35,6 +37,7 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
   const [lost, setLost] = useState(false);
   const [typed, setTyped] = useState('');
   const [whole, setWhole] = useState(false);
+  const sync = useSyncState();
   /** Which prompt was copied last, and whether it worked. */
   const [copied, setCopied] = useState<{ id: string; ok: boolean } | null>(null);
   /** The own prompt being edited; 'new' = one that is not saved yet. */
@@ -42,8 +45,9 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => {
     const stored = (e: StorageEvent) => { if (e.key === PROMPTS_KEY) setSaved(readPrompts()); };
-    window.addEventListener('storage', stored);
-    return () => { window.removeEventListener('storage', stored); window.clearTimeout(timer.current); };
+    const pulled = () => setSaved(readPrompts());
+    window.addEventListener('storage', stored); window.addEventListener(SYNCED, pulled);
+    return () => { window.removeEventListener(SYNCED, pulled); window.removeEventListener('storage', stored); window.clearTimeout(timer.current); };
   }, []);
 
   const back = <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 items-center self-start px-1 font-mono text-xs text-ink-2">‹ Back</button>;
@@ -67,7 +71,7 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
     <Screen className="pb-8">
       {back}
       <h1 className="mt-2 text-[22px] font-medium leading-tight">Prompts</h1>
-      <div className="mt-2.5"><OwnTag>On this device</OwnTag></div>
+      <div className="mt-2.5"><OwnTag>{listsLabel(sync)}</OwnTag></div>
       <p className="mt-3 text-[13px] leading-[1.45] text-ink-2">Fill in once, copy, and paste into any AI app that can search the web. Then paste its answer into Around you.</p>
       {lost && <p role="alert" className="mt-3 text-[13px] leading-[1.45] text-amber">This browser is not saving changes. They will be gone when you leave this page.</p>}
 
@@ -118,7 +122,7 @@ export function Prompts({ userId = null, onBack }: { userId?: string | null; onB
         ))}</ul>
         {editing === 'new' ? <Editor start={{ id: crypto.randomUUID(), title: '', text: '' }} onSave={store} onCancel={() => setEditing(null)} />
           : <button type="button" onClick={() => setEditing('new')} className="mt-3 min-h-12 w-full border border-dashed border-line-2 text-[13px] font-medium text-violet-ink">+ New prompt</button>}
-        <p className="mt-3 text-xs leading-[1.5] text-ink-3">Saved on this device only, not synced. When you paste a prompt, the other app sees what is in it.</p>
+        <p className="mt-3 text-xs leading-[1.5] text-ink-3">{listsText(sync)} When you paste a prompt, the other app sees what is in it.</p>
       </section>
     </Screen>
   );

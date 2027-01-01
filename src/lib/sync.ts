@@ -1,8 +1,9 @@
-// Sync for habits, Log entries, the flag record and the explore budget. localStorage stays the working copy; the server holds one row per item.
+// Sync for habits, Log entries, the flag record, the explore budget, and the three lists in extras.ts. localStorage stays the working copy; the server holds one row per item.
 // No React and no Supabase here: the caller passes in `pull` and `push`.
 import { KEY, initial, isUnnamed, parseHabits, type Data, type Entry, type Habit, type HabitEvent } from './habits';
 import { FLAGS_KEY, isFlagItem, mergeFlag, tidy, type FlagItem } from './flags';
 import { BUDGET_KEY, isBudgetItem, sorted, type BudgetItem } from './budget';
+import { EXTRA_KINDS, belongsToOther, buildExtras, extraItems, extrasMissing, readExtras, writeExtras } from './extras';
 import { LOG_KEY, LOG_MAX, type LogEntry } from './log';
 
 export interface Row { kind: string; id: string; data: unknown; deleted: boolean; updated_at?: string }
@@ -14,7 +15,7 @@ export interface Remote {
 /** What the server held at the last sync, as item key → hash. Anything different here is still to be sent. */
 interface Meta { user: string; cursor: string | null; base: Record<string, string>; /** KINDS when it was saved. */ kinds?: number }
 /** Raise this when a new kind of row is added: an older version may have skipped such rows, so everything is read once more. */
-const KINDS = 3;
+const KINDS = 4;
 
 export const META = 'astrocyte.sync.v1';
 export const BEFORE = 'astrocyte.before-sync';
@@ -105,18 +106,25 @@ export class OtherAccount extends Error {}
 export class FlagsNotSetUp extends Error {}
 /** The same for the explore budget and R4. */
 export class BudgetNotSetUp extends Error {}
+/** The same for Around you, Prompts and daily suggestions, and R5. */
+export class ExtrasNotSetUp extends Error {}
+const isExtra = (k: string) => EXTRA_KINDS.includes(split(k).kind);
 
 /** One round: fetch, merge, save here, send. Throws on failure; whatever was not sent goes with the next round. */
 export async function syncOnce(remote: Remote, user: string): Promise<void> {
   const before = readJson<Meta | null>(META, null);
   // Habits on this device already belong to someone: never mix two accounts.
   if (before && before.user !== user) throw new OtherAccount();
-  const since = before?.cursor && before.kinds === KINDS ? new Date(Date.parse(before.cursor) - OVERLAP).toISOString() : null;
+  // Every sync writes all three lists. One that is gone since was lost, not emptied: fetch everything and bring it back.
+  const lost = before?.kinds === KINDS && extrasMissing();
+  const since = before?.cursor && before.kinds === KINDS && !lost ? new Date(Date.parse(before.cursor) - OVERLAP).toISOString() : null;
   const rows = await remote.pull(since);
 
   // From here to the last setItem nothing waits, so a tap can't fall in between.
   const meta: Meta = before ?? { user, cursor: null, base: {} };
   const base = { ...meta.base };
+  const extras = readExtras(), skip = belongsToOther(extras, user);
+  if (lost) for (const k of Object.keys(base)) if (isExtra(k)) delete base[k];
   const rawHabits = localStorage.getItem(KEY), rawLog = localStorage.getItem(LOG_KEY), rawFlags = localStorage.getItem(FLAGS_KEY), rawBudget = localStorage.getItem(BUDGET_KEY);
   let data = rawHabits ? parseHabits(JSON.parse(rawHabits)) : initial;
   const oldLog = readJson<LogEntry[]>(LOG_KEY, []);
@@ -135,11 +143,13 @@ export async function syncOnce(remote: Remote, user: string): Promise<void> {
   }
 
   const items = flatten(data, log, base, readJson<unknown[]>(FLAGS_KEY, []).filter(isFlagItem), readJson<unknown[]>(BUDGET_KEY, []).filter(isBudgetItem));
+  if (!skip) for (const [k, item] of extraItems(extras)) items.set(k, item);
   const applied: string[] = [];
   let cursor = meta.cursor;
   for (const r of rows) {
     if (r.updated_at && (!cursor || Date.parse(r.updated_at) > Date.parse(cursor))) cursor = r.updated_at;
     const k = key(r.kind, r.id);
+    if (skip && isExtra(k)) continue;
     const theirs = r.deleted ? undefined : hash(r.data);
     const mine = items.has(k) ? hash(items.get(k)) : undefined;
     if (theirs === base[k]) continue; // nothing new from there
@@ -161,21 +171,25 @@ export async function syncOnce(remote: Remote, user: string): Promise<void> {
 
   const next = assemble(items, data);
   const now = flatten(next.data, next.log, base, next.flags, next.budget);
+  const nextExtras = buildExtras(items, extras);
+  if (!skip) for (const [k, item] of extraItems(nextExtras)) now.set(k, item);
   // Something this version couldn't read must not look like a deletion.
   for (const k of applied) if (!now.has(k)) delete base[k];
 
   const newHabits = JSON.stringify(next.data), newLog = JSON.stringify(next.log), newFlags = JSON.stringify(next.flags), newBudget = JSON.stringify(next.budget);
   const changed = hash(data) !== hash(next.data) || (rawHabits != null && newHabits !== rawHabits && !before) || newLog !== (rawLog ?? '[]') || newFlags !== (rawFlags ?? '[]') || newBudget !== (rawBudget ?? '[]');
   if (changed) { localStorage.setItem(KEY, newHabits); localStorage.setItem(LOG_KEY, newLog); localStorage.setItem(FLAGS_KEY, newFlags); localStorage.setItem(BUDGET_KEY, newBudget); }
+  const extrasChanged = !skip && (extrasMissing() || hash(extras) !== hash({ around: { ...nextExtras.around, user }, prompts: { ...nextExtras.prompts, user }, breaks: { ...nextExtras.breaks, user } }));
+  if (extrasChanged) writeExtras(nextExtras, user);
   const save = () => localStorage.setItem(META, JSON.stringify({ user, cursor, base, kinds: KINDS }));
   save();
-  if (changed) window.dispatchEvent(new Event(SYNCED));
+  if (changed || extrasChanged) window.dispatchEvent(new Event(SYNCED));
 
   const out: Row[] = [];
   for (const [k, item] of now) if (hash(item) !== base[k]) out.push({ ...split(k), data: item, deleted: false });
   for (const k of Object.keys(base)) {
     // The Log list is capped, so an old entry missing from a full list wasn't deleted.
-    if (!now.has(k) && !(k.startsWith('log/') && next.log.length >= LOG_MAX)) out.push({ ...split(k), data: null, deleted: true });
+    if (!now.has(k) && !(skip && isExtra(k)) && !(k.startsWith('log/') && next.log.length >= LOG_MAX)) out.push({ ...split(k), data: null, deleted: true });
   }
   const send = async (rows: Row[]) => {
     for (let i = 0; i < rows.length; i += CHUNK) {
@@ -186,7 +200,7 @@ export async function syncOnce(remote: Remote, user: string): Promise<void> {
     }
   };
   // Newer kinds go last and on their own, so a table that doesn't accept them yet can't hold up the habits.
-  const newer = [['flag', FlagsNotSetUp], ['budget', BudgetNotSetUp]] as const;
+  const newer = [['flag', FlagsNotSetUp], ['budget', BudgetNotSetUp], ...EXTRA_KINDS.map((k) => [k, ExtrasNotSetUp] as const)] as const;
   await send(out.filter((r) => !newer.some(([k]) => k === r.kind)));
   let missing: Error | null = null;
   for (const [kind, NotSetUp] of newer) {
