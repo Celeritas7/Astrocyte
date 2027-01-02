@@ -43,3 +43,15 @@ export function Go({ children, sub, side, onClick, label }: { children: ReactNod
 export function NotSaving() {
   return <p role="alert" className="mt-3 text-[15px] leading-[1.45] text-amber">This browser is not saving changes. They will be gone when you leave this page.</p>;
 }
+
+/** ‹ January 2027 › */
+export function MonthSteps({ name, onBack, onNext }: { name: string; /** Missing = there is nothing that way. */ onBack?: () => void; onNext?: () => void }) {
+  const step = 'size-12 flex-none rounded-card border border-line-2 bg-panel text-2xl leading-none text-ink-2 disabled:opacity-30';
+  return (
+    <div className="mt-4 flex items-center justify-between gap-3">
+      <button type="button" aria-label="Month before" disabled={!onBack} onClick={onBack} className={step}>‹</button>
+      <h2 className="text-[17px] font-semibold">{name}</h2>
+      <button type="button" aria-label="Month after" disabled={!onNext} onClick={onNext} className={step}>›</button>
+    </div>
+  );
+}

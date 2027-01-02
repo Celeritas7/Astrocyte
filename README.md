@@ -1,6 +1,6 @@
 # astrocyte
 
-A personal behavioural instrument. It watches five patterns, F1 Autopilot, F2 Easy belief, F3 Mimicry, F4 Rigidity and F5 Lost exploring, and reports what it observed and how sure it is. Every judgement shows its confidence and evidence and can be challenged. The instrument keeps score of its own accuracy.
+A personal behavioural instrument. It is meant to watch five patterns: F1 autopilot, F2 easy belief, F3 picking up from others, F4 fixed opinions and F5 less exploring. Only F1 is measured so far. It shows what repeats and the days behind it; you say whether that is right.
 
 Stack: Vite + React 18 + TypeScript + Tailwind v4, installable as a PWA. Android comes later via Capacitor, using the same code.
 
@@ -11,12 +11,6 @@ npm install
 npm run dev        # http://localhost:5173/Astrocyte/
 npm run typecheck  # optional
 ```
-
-Preview switches (after signing in):
-
-| URL | Shows |
-| --- | --- |
-| `?data=thin` | Mirror → Self-model on day 9 (thin data) |
 
 ## Deploy to GitHub Pages (celeritas7.github.io/Astrocyte/, capital A)
 
@@ -32,7 +26,6 @@ If you rename the repo, change `base`, `start_url` and `scope` in `vite.config.t
 ```
 src/
   App.tsx              the four tabs, the pages over them, the Add sheet
-  data/mock.ts         sample data for the self-model
   lib/supabase.ts      sign-in client, loaded only when signing in or signed in
   lib/useStays.ts      session, the one read of akatsuki_visits_recent, offline copy
   lib/autopilot.ts     F1 from real stays (pure, tested)
@@ -41,6 +34,7 @@ src/
   lib/daysSync.ts      the one-time backfill and later saves (tested)
   lib/budget.ts        the explore budget: number per month, things tried (tested)
   lib/review.ts        the month review: habits, things tried and notes for one month (pure, tested)
+  lib/words.ts         the plain words on screen for claims, reasons and readings (pure, tested)
   lib/flags.ts         the flag record: right, wrong, open (pure, tested)
   lib/ideas.ts         habit ideas, the month squares and the printed calendar (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
@@ -48,8 +42,8 @@ src/
   lib/useLists.ts      hooks for the finds, the prompts and the budget, kept up to date with the sync
   lib/store.ts         localStorage
   components/kit.tsx   the shared pieces of the look: page, card, list, buttons, fields
-  components/          tab bar, Add sheet, today's habits, finds, neural motifs, trajectory charts
-  screens/             SignIn, Today, Habits, Explore (Interests, SavedPrompts, Budget), Log, Mirror (FlagDetail, FlagRecord, LookBack, MonthReview, SelfModel)
+  components/          tab bar, Add sheet, today's habits, finds, the bars on Mirror, trajectory chart
+  screens/             SignIn, Today, Habits, Explore (Interests, SavedPrompts, Budget), Log, Mirror (FlagDetail, FlagRecord, LookBack, MonthReview, Patterns, Location with Account)
 ```
 
 ## Tokens (src/index.css `@theme`)
@@ -60,17 +54,17 @@ src/
 - Amber is you (deadlines, lapses, the instrument being wrong): `amber #8F5510`
 - Type: IBM Plex Sans everywhere, 16px for text, 14 to 15px for notes, sentence case
 - Shape: 16px corners on cards and buttons, 20px gutter, 60px list rows, hit targets of 44px or more
-- Flag threshold 0.60. Bands are 80% intervals.
+- Something shows on Mirror from 0.60.
 
 ## Motion rules
 
-Every motion effect is driven by data. Edge spike rate shows co-movement, and only a firing node pulses. Settled things, such as withdrawn flags and missing data, don't move. A quiet day is completely still. When the OS reduced-motion setting is on, all motion is removed (`.signal` elements are hidden). Motion must never be used to push compliance.
+Every motion effect is driven by data. Settled things don't move. When the OS reduced-motion setting is on, all motion is removed (`.signal` elements are hidden). Motion must never be used to push compliance.
 
 ## Phases
 
-1. **Phase 1 (this):** app shell, all six screens on mock data, PWA on GitHub Pages.
+1. **Phase 1 (this):** app shell and PWA on GitHub Pages. Its mock data is gone; every number in the app is the user's own.
 2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits, Log entries, the flag record, the explore budget and the lists on Today are done (see below). Still local: print choices.
-3. **Phase 3: Judgements.** Read location, mood, weather and health from the shared data layer. Compute F1–F5 strengths, confidence and evidence (e.g. a Supabase Edge Function on a schedule). Write flags and verdicts. Calculate the track record from resolved flags.
+3. **Phase 3: Judgements.** F1 (autopilot) and the flag record are done, from location. F2–F5 are not measured; Mirror → Five patterns says so.
 4. **Phase 4: Android.** Run `npm i @capacitor/core @capacitor/cli @capacitor/android`, then `npx cap init astrocyte <app.id>` and `npx cap add android`. Native location and health permissions come in here.
 
 
@@ -85,25 +79,26 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Same route: the same stops between the same two places, leaving within ±20 minutes, on the last 7 weekdays. Strength is 0.15 per day, so the 4th day reaches the 0.60 threshold.
 - Same trip: the same start, end and leaving window, with stops of 15 minutes or less left out. It is used only when it matches on more days than the exact stops do, or when an exact match would rest on an unnamed short stop. It reads "Office → Home, same window, 5 of 7 days", never "Same stops". Strength is counted the same way.
 - Same place: arriving at one place (not home, office or transit) in the same window on more than half of the days. Strength is that share. The stronger of the two is F1.
-- Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading and the sample F1 stays.
+- Confidence is `days / (days + 4)`, minus 0.10 when the route has a stop with no name. A flag needs both strength and confidence at 0.60 or more. Under 7 days there is no reading.
 - New places need 14 days of stays to compare with. They are listed, and don't change the strength.
 
 **Two devices.** Where stays overlap, the place that started last counts. When it ends first, the longer stay goes on.
 
 **A silent phone.** After about 30 minutes without a point the server ends a stay and later starts a new one. For F1, the same place again within 12 hours, with nothing recorded in between, is not a new arrival. It is one stay when at most 2 hours of the silence fall between 06:00 and 24:00; after a longer daytime silence a trip may be missing, so the parts stay apart. The silent time still counts as unrecorded everywhere. Stops without a name are never joined.
 
-**Novelty.** The share of a day's recorded time spent somewhere you usually weren't at that hour (`src/lib/novelty.ts`). 0 is a day like the ones before, 1 is nothing like them. It uses location only.
+**Novelty** (on screen: Out of the usual; a percentage in Day by day). The share of a day's recorded time spent somewhere you usually weren't at that hour (`src/lib/novelty.ts`). 0 is a day like the ones before, 1 is nothing like them. It uses location only.
 
 - Every 10 minutes from 06:00 to 24:00 (Tokyo), the place is compared with the same time, 30 minutes either way, on each of the 14 days before. Weekdays and weekends are compared together.
-- A day needs half of that time recorded (9 hours; for today, half of the time so far and at least 4 hours) and 5 earlier days with enough recordings. Otherwise it says "No reading" and its bar is a dashed box.
+- A day needs half of that time recorded (9 hours; for today, half of the time so far and at least 4 hours) and 5 earlier days with enough recordings. Otherwise its bar is a dashed line.
+- Mirror says one sentence about the finished days (`unusual` in `src/lib/words.ts`): the weekend or day furthest from the usual, or how many were mostly out of it. Under 25% every day counts as much like the ones before.
 - Time without a recording is left out, on both sides. A stay that was never closed counts for 12 hours at most.
 - All stops without a name count as one place, so a day at new unnamed places can read lower than it was.
 
-**Longer place memory.** Mirror → Look back by month. One summary per Tokyo day in `astrocyte_days`: minutes recorded, novelty, F1's strength and claim, and minutes at each named place. No coordinates. Run `sql/astrocyte_days_R2.sql` once in Supabase → SQL Editor; until then only the last days are shown and nothing is saved.
+**Longer place memory.** Mirror → See every day. One summary per Tokyo day in `astrocyte_days`: minutes recorded, novelty, F1's strength and claim, and minutes at each named place. No coordinates. Run `sql/astrocyte_days_R2.sql` once in Supabase → SQL Editor; until then only the last days are shown and nothing is saved.
 
 - The first time, the app reads all of your own stays through `astrocyte_stays` and saves a summary for every day since the oldest one. After that it reads only recent stays.
 - After each read of the stays it checks the last 30 finished days again, because a phone can deliver recordings late. A recorded day is never replaced by an empty one, so a summary stays even if the stays behind it are deleted.
-- When a fix changes how days are measured, every saved day is worked out again and overwritten, once per browser (`RULES` in `src/lib/daysSync.ts`). Look back lists the days whose numbers changed until you hide the list.
+- When a fix changes how days are measured, every saved day is worked out again and overwritten, once per browser (`RULES` in `src/lib/daysSync.ts`). Day by day lists the days whose numbers changed until you hide the list.
 - A first visit is a named place that is not in any earlier summary, by id or by name. Counted after 14 days of records.
 - The last copy is kept in `astrocyte.days.v1` for offline use and removed on sign-out.
 
@@ -111,8 +106,8 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 
 - A flag is added on the day the app first shows it. The same pattern coming back within 14 days is still the same flag.
 - Right means it matches what happened, not that the pattern is good or bad. Wrong takes an optional reason. An answer can be changed, and a flag that no longer shows can still be answered.
-- The number at the end is right ÷ (right + wrong). Open flags are not in it.
-- An answer does not change F1 itself. A challenge made before this record existed is still shown with its flag, but does not count as an answer.
+- The line at the top counts right answers out of all answers. Open ones are not in it.
+- An answer does not change F1 itself. The claims, reasons and numbers are saved as before; `src/lib/words.ts` turns them into the plain words on screen.
 - Needs `sql/astrocyte_items_extras_R5.sql` (see Sync). Until then habits and logs sync as before and the flag record stays on the device.
 
 **New things (the explore budget).** Explore → the first card. How many unfamiliar things to try each month, and the ones tried (`src/lib/budget.ts`). It starts empty; the sample October numbers are gone.
@@ -125,7 +120,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 
 **Month review.** Mirror or Habits → Month review. Each habit's month next to the month before, weekdays next to weekends, the things tried and the notes written that month (`src/lib/review.ts`). It only reads what is already saved, and gives no score.
 
-**One small change.** Today shows one small suggestion a day (`src/lib/breaks.ts`), the same one until it is answered. Done adds it to the explore budget as one new thing, with Undo; Another passes it over; Not today closes the day. Nothing is counted against skipping. When F1 flags a repeated route or place, a change to that comes first, at most every fourth day. Something answered rests for 14 days. Own suggestions can be added and the general ones switched off. Choices and answers are in `astrocyte.breaks.v1` and sync. This replaces the weekly "Suggest a change" switch in the location panel.
+**One small change.** Today shows one small suggestion a day (`src/lib/breaks.ts`), the same one until it is answered. Done adds it to the explore budget as one new thing, with Undo; Another passes it over; Not today closes the day. Nothing is counted against skipping. When F1 flags a repeated route or place, a change to that comes first, at most every fourth day. Something answered rests for 14 days. Own suggestions can be added and the general ones switched off. Choices and answers are in `astrocyte.breaks.v1` and sync. 
 
 **Found for you.** Explore (`src/lib/around.ts`). A list of events and courses with dates, application deadlines and links, the nearest first. The question in My interests asks the AI for a fixed list at the end of its answer; paste the whole answer there and the lines are read, shown, and added only after a second tap. Things can also be added by hand. Going, Applied, Not for me; once something is over, "I went" adds it to the explore budget. Today shows deadlines within a week and plans for today or tomorrow. The latest eight Going and Not for me titles are written into the prompt. The list is in `astrocyte.around.v1`, syncs, and drops things about 6 months after their date. Only http and https links are kept.
 
@@ -146,7 +141,7 @@ Habits, Log entries, the flag record, the explore budget, Around you, Prompts an
 - The device copy is the working copy, so the app works offline. A sync runs on sign-in, 1.5 seconds after a change, and when the app comes to the front or back online.
 - One row per habit, day outcome, tap and Log entry (`src/lib/sync.ts`). Taps from two devices add up. For a flag, the latest answer wins, and two copies of the same flag become one. If the same item was changed on both, the last device to sync wins. Deleting a habit wins over changes to it.
 - Around you, Prompts and daily suggestions need `sql/astrocyte_items_extras_R5.sql`, run once after R1; it includes R3 and R4. Until then they stay on the device and everything else syncs as before. If one of these lists goes missing or unreadable on a device, the next sync brings it back from the account (`src/lib/extras.ts`).
-- Unnamed habits with no record, print choices and challenges of sample flags are not synced.
+- Unnamed habits with no record and print choices are not synced.
 - Before a device's first sync, its habits and log are copied to `astrocyte.before-sync` in localStorage.
 - Row-level security lets each account reach only its own rows. The content is not end-to-end encrypted: whoever administers the Supabase project can read it.
 
@@ -166,7 +161,7 @@ The Habits tab is the month, your habits with their last 7 days, and links to ev
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
 - Data and print preferences use `astrocyte.habits.v1` in localStorage. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
-Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`, `npm run test:prompts`, `npm run test:breaks`, `npm run test:around`, `npm run test:extras`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
+Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:words`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`, `npm run test:prompts`, `npm run test:breaks`, `npm run test:around`, `npm run test:extras`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 

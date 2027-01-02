@@ -21,21 +21,6 @@ export function paths(points: Point[], pad = 4) {
   };
 }
 
-export function pts(vals: number[], band: number | ((i: number) => number)): Point[] {
-  return vals.map((v, i) => {
-    const b = typeof band === 'function' ? band(i) : band;
-    return { v, lo: Math.max(0, v - b), hi: Math.min(1, v + b) };
-  });
-}
-
-/** Linear interpolation of a series at t ∈ [0,1]. */
-export function valueAt(points: Point[], t: number) {
-  const i = t * (points.length - 1);
-  const a = Math.floor(i);
-  const b = Math.min(points.length - 1, a + 1);
-  return points[a].v + (points[b].v - points[a].v) * (i - a);
-}
-
 /** Deterministic PRNG so decorative fields don't jump between renders. */
 export function rng(seed: number) {
   let s = seed >>> 0;

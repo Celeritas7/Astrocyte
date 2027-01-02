@@ -1,6 +1,4 @@
 import type { ReactNode } from 'react';
-import type { Outcome } from '../types';
-import { THRESHOLD } from '../lib/chart';
 
 export function Screen({ children, wide = false, className = '' }: { children: ReactNode; wide?: boolean; className?: string }) {
   return (
@@ -28,64 +26,6 @@ export function Wordmark() {
   );
 }
 
-/** Marks screens whose numbers come from data/mock.ts. */
-export function SampleTag() {
-  return <span className="label inline-block whitespace-nowrap rounded-full border border-amber/60 px-2.5 py-1 text-xs text-ink-2">Sample data</span>;
-}
-
-/** Marks a reading computed from the user's own data on an otherwise sample screen. */
-export function OwnTag({ children = 'Your stays' }: { children?: ReactNode }) {
-  return <span className="label inline-block whitespace-nowrap rounded-full bg-violet-soft px-2.5 py-1 text-xs text-violet-ink">{children}</span>;
-}
-
-export function ScreenHeader({ title, right, sample = false }: { title: string; right?: ReactNode; sample?: boolean }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4">
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-        <h1 className="whitespace-nowrap text-[22px] font-medium leading-none">{title}</h1>
-        {sample && <SampleTag />}
-      </div>
-      {right ?? <Wordmark />}
-    </div>
-  );
-}
-
-export function Bar({ value, muted = false }: { value: number; muted?: boolean }) {
-  return (
-    <div className="relative h-[3px] bg-line-2">
-      <div className={`absolute inset-y-0 left-0 ${muted ? 'bg-ink-4' : 'bg-violet'}`} style={{ width: `${value * 100}%` }} />
-      <div className="absolute -top-[3px] h-[9px] w-px bg-ink-3" style={{ left: `${THRESHOLD * 100}%` }} />
-    </div>
-  );
-}
-
-export function SegMeter({ value, muted = false }: { value: number; muted?: boolean }) {
-  const on = muted ? 'var(--color-ink-4)' : 'var(--color-violet)';
-  return (
-    <div className="relative flex gap-[3px]">
-      {Array.from({ length: 10 }, (_, i) => {
-        const fill = Math.max(0, Math.min(1, value * 10 - i)) * 100;
-        return <div key={i} className="h-1 flex-1" style={{ background: `linear-gradient(90deg, ${on} ${fill}%, var(--color-line-2) ${fill}%)` }} />;
-      })}
-      <div className="absolute -top-[3px] h-2.5 w-px bg-ink-2" style={{ left: `${THRESHOLD * 100}%` }} />
-    </div>
-  );
-}
-
-export function OutcomeStrip({ outcomes, current }: { outcomes: Outcome[]; current?: number }) {
-  return (
-    <div className="flex gap-[5px]">
-      {outcomes.map((o, i) => (
-        <span
-          key={i}
-          title={o}
-          className={`h-3.5 flex-1 ${o === 'right' ? 'bg-violet' : o === 'wrong' ? 'border border-amber' : 'bg-line-2'} ${i === current ? 'outline outline-1 outline-offset-1 outline-ink-1' : ''}`}
-        />
-      ))}
-    </div>
-  );
-}
-
 export function Chip({ on, onClick, children, solid = false, disabled = false, className = '' }: {
   on: boolean; onClick: () => void; children: ReactNode; solid?: boolean; disabled?: boolean; className?: string;
 }) {
@@ -98,8 +38,4 @@ export function Chip({ on, onClick, children, solid = false, disabled = false, c
       {children}
     </button>
   );
-}
-
-export function FiringDot() {
-  return <span className="soma-pulse size-[7px] flex-none rounded-full bg-violet" />;
 }
