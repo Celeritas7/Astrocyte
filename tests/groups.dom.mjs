@@ -131,39 +131,44 @@ await test('Today: the Study filter is remembered, and one tick lands on one hab
 await test('Print: a group prints only its habits; "With my marks" shows the one tick on its day', async () => {
   await mount(M.Habits);
   await click('Print a calendar');
-  const group = [...document.querySelectorAll('.month-card label')].find((l) => l.textContent.startsWith('Group')).querySelector('select');
-  await select(group, 'Study');
-  assert.ok(!document.querySelector('.month-card details'), 'ideas are not offered for a group');
-  await click('Month'); await click(new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { month: 'long' }));
-  await click('Preview calendar · 1 habit');
-  const paper = () => document.querySelector('.month-paper');
+  await click('Study');
+  assert.ok(!document.body.textContent.includes('General ideas'), 'ideas are not offered for a group');
+  await click('A month');
+  const want = new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  for (let i = 0; i < 24 && document.querySelector('.ps-month b').textContent !== want; i++) await click('Month before');
+  assert.equal(document.querySelector('.ps-month b').textContent, want);
+  await click('Empty boxes'); await click('Rows');
+  assert.ok(button('Print or save as PDF · 1 habit'));
+  assert.ok(document.querySelector('.ps-live .month-paper'), 'the sheet shows on the screen itself');
+  await click('Full-size preview');
+  const paper = () => document.querySelector('.month-overlay .month-paper');
   assert.ok(!paper().textContent.includes('Office routine') && !paper().textContent.includes('Secret office thing') && !paper().textContent.includes('Walk'));
   assert.ok(paper().textContent.includes('Speaking'), 'the printed name, not the real name');
   assert.ok([...paper().querySelectorAll('tbody td')].every((c) => c.textContent === ''), 'blank by default');
-  await click('Close preview'); await click('With my marks'); await click('Preview calendar');
+  await click('Close preview'); await click('With my ticks'); await click('Full-size preview');
   const cells = [...paper().querySelectorAll('tbody td')];
   assert.equal(cells.filter((c) => c.textContent === '✓').length, 1);
   assert.equal(cells.findIndex((c) => c.textContent === '✓'), Number(day.slice(8)) - 1, 'on its own date');
   assert.ok(paper().textContent.includes('✓ done'));
-  await click('Close preview'); await click('Calendar'); await click('Preview calendar');
+  await click('Close preview'); await click('Calendar'); await click('Full-size preview');
   assert.equal([...paper().querySelectorAll('.wall-boxes span.marked')].length, 1);
   await click('Close preview');
   // The Office 21-day sheet, blank.
-  await select(group, 'Office'); await click('Blank'); await click('Rows'); await click('21 days');
-  const first = [...document.querySelectorAll('.month-dates input')][0];
+  await click('Office'); await click('Empty boxes'); await click('Rows'); await click('A4 wide'); await click('21 days');
+  const first = [...document.querySelectorAll('.ps-dates input')][0];
   await input(first, '2027-01-04');
-  await click('Preview calendar · 1 habit');
+  await click('Full-size preview');
   assert.equal(paper().querySelector('h1').textContent, '4–24 January 2027');
   assert.equal(paper().querySelectorAll('thead th').length, 22);
   assert.ok(paper().textContent.includes('Office routine') && !paper().textContent.includes('Speaking'));
   await click('Close preview');
-  await click('Custom');
-  const [a, b] = [...document.querySelectorAll('.month-dates input')];
+  await click('Pick dates');
+  const [a, b] = [...document.querySelectorAll('.ps-dates input')];
   await input(a, '2027-01-20'); await input(b, '2027-03-05');
-  await click('Preview calendar');
-  assert.deepEqual([...document.querySelectorAll('.month-paper h1')].map((x) => x.textContent), ['20–31 January 2027', 'February 2027', '1–5 March 2027']);
+  await click('Full-size preview');
+  assert.deepEqual([...document.querySelectorAll('.month-overlay .month-paper h1')].map((x) => x.textContent), ['20–31 January 2027', 'February 2027', '1–5 March 2027']);
   await click('Close preview');
-  await click('1 week'); await click('Preview calendar');
+  await click('A week'); await click('Full-size preview');
   assert.equal(paper().querySelectorAll('thead th').length, 8);
   await click('Close preview');
   await act(() => root.unmount());
@@ -180,5 +185,37 @@ await test('Groups page: add, then remove keeps the habit and its record', async
   await act(() => [...li.querySelectorAll('button')].find((b) => b.textContent === 'Remove').click());
   const jp = saved().habits.find((x) => x.id === M.JAN.japanese);
   assert.equal(jp.group, undefined); assert.equal(jp.entries[day].status, 'Full');
+  await act(() => root.unmount());
+});
+
+await test('Groups page: tick several habits into one group at once', async () => {
+  await mount(M.Habits);
+  await click('Groups');
+  const li = () => [...document.querySelectorAll('li')].find((l) => l.textContent.startsWith('Fitness'));
+  await act(() => [...li().querySelectorAll('button')].find((b) => b.textContent === 'Habits').click());
+  const boxes = () => [...li().querySelectorAll('fieldset label')];
+  assert.equal(boxes().length, 3);
+  for (const name of ['Walk', 'Japanese speaking']) await act(() => boxes().find((l) => l.textContent.startsWith(name)).querySelector('input').click());
+  const h = saved().habits;
+  assert.deepEqual(h.find((x) => x.id === 'w').group, ['Fitness']); assert.deepEqual(h.find((x) => x.id === M.JAN.japanese).group, ['Fitness']);
+  assert.equal(h.find((x) => x.id === M.JAN.japanese).entries[day].status, 'Full', 'records stay');
+  await act(() => boxes().find((l) => l.textContent.startsWith('Walk')).querySelector('input').click());
+  assert.equal(saved().habits.find((x) => x.id === 'w').group, undefined, 'unticking takes it out');
+  await act(() => root.unmount());
+});
+
+await test('Print screen: quick start sets up the Japanese month on A4 standing up', async () => {
+  // Put Japanese speaking back in its own group for the quick start.
+  const d = saved(); d.habits = d.habits.map((x) => (x.id === M.JAN.japanese ? { ...x, group: M.JAN.study } : x)); localStorage.setItem(M.KEY, JSON.stringify(d));
+  await mount(M.Habits);
+  await click('Print a calendar');
+  await click('Japanese speaking');
+  assert.equal(button('Japanese speaking').getAttribute('aria-pressed'), 'true');
+  assert.equal(button('A4 tall').getAttribute('aria-pressed'), 'true'); assert.equal(button('Calendar').getAttribute('aria-pressed'), 'true');
+  await click('Full-size preview');
+  assert.match(document.querySelector('.month-overlay style').textContent, /210mm 297mm/);
+  assert.ok(document.querySelector('.month-overlay .month-stack.tall'));
+  assert.ok(document.querySelector('.month-overlay .month-paper').textContent.includes('Speaking'));
+  await click('Close preview');
   await act(() => root.unmount());
 });

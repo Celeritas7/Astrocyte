@@ -9,6 +9,7 @@ import { HabitSheet, sheetMonth } from '../components/HabitSheet';
 import { MonthSheet } from '../components/MonthSheet';
 import { WeekBars, weekDone } from '../components/WeekBars';
 import { Go, H2, List, Page, note, second } from '../components/kit';
+import { Screen } from '../components/ui';
 import { HabitEdit, HabitHistory, HabitPage, HabitPlanPage, planOf } from './HabitPage';
 import { Groups } from './Groups';
 import { GroupChips, useFilter } from '../components/GroupChips';
@@ -74,10 +75,13 @@ export function Habits({ onReview }: { onReview?: () => void } = {}) {
   if (top?.v === 'groups') return <Groups store={store} onBack={back} />;
   if (top?.v === 'print') {
     return (
-      <Page title="Print a calendar" back="Habits" onBack={back} sub="One page for the month, to tick with a pen.">
-        <div className="habit-form"><MonthSheet store={store} choice={choice} change={change} /></div>
-        {habits.length > 0 && <><H2>Or one habit on its own</H2><List>{habits.map((h) => <Go key={h.id} onClick={() => open({ v: 'sheet', id: h.id })}>{h.name}</Go>)}</List></>}
-      </Page>
+      <Screen wide className="pb-8">
+        <button type="button" onClick={back} className="-ml-1 -mt-2 mb-1 min-h-11 self-start px-1 text-base text-ink-2">‹ Habits</button>
+        <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-.01em]">Print a calendar</h1>
+        <p className="mt-0.5 text-[15px] leading-[1.45] text-ink-2">Pick a quick start, or make three choices. The sheet shows what will print.</p>
+        <MonthSheet store={store} choice={choice} change={change} onGroups={() => open({ v: 'groups' })} />
+        {habits.length > 0 && <div className="max-w-[500px]"><H2>Or one habit on its own page</H2><List>{habits.map((h) => <Go key={h.id} onClick={() => open({ v: 'sheet', id: h.id })}>{h.name}</Go>)}</List></div>}
+      </Screen>
     );
   }
 
