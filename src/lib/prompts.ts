@@ -9,7 +9,7 @@ export interface Own { id: string; title: string; text: string }
 export interface Prompts { /** The account that saved them. */ user?: string; around: Around; own: Own[] }
 
 /** General starting points, offered as one-tap interests. */
-export const SUGGESTED = ['Festivals', 'Courses', 'Sky events', 'Games', 'Exhibitions'];
+export const TOPICS = ['Courses', 'Robotics', 'Festivals', 'Sky events', 'Games', 'Exhibitions', 'Music', 'Food', 'Nature', 'Workshops', 'Sports', 'Talks'];
 export const DAYS = [7, 14, 30, 60] as const;
 export const MINUTES = [30, 60, 90, 120] as const;
 export const TEXT_MAX = 8000;
@@ -35,11 +35,11 @@ export function changePrompts(f: (p: Prompts) => Prompts, user: string | null): 
   window.dispatchEvent(new Event('astrocyte:changed'));
   return next;
 }
+const alike = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const hasInterest = (l: string[], text: string) => l.some((i) => alike(i, text));
 /** Trimmed, and never twice. */
-export function addInterest(l: string[], text: string): string[] {
-  const t = text.trim();
-  return !t || l.some((i) => i.toLowerCase() === t.toLowerCase()) ? l : [...l, t];
-}
+export const addInterest = (l: string[], text: string): string[] => (!text.trim() || hasInterest(l, text) ? l : [...l, text.trim()]);
+export const dropInterest = (l: string[], text: string) => l.filter((i) => !alike(i, text));
 
 /** `taste` = titles the user said yes or no to, from Around you. */
 export function aroundPrompt(a: Around, today: string, taste: { liked: string[]; not: string[] } = { liked: [], not: [] }): string {

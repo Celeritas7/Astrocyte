@@ -98,23 +98,6 @@ export function Connectome({ values, firing, mode = 'live' }: { values: (number 
   );
 }
 
-/* ---------- Spike raster: density per row = current pattern strength ---------- */
-export function SpikeRaster({ strengths, firing }: { strengths: number[]; firing: number | null }) {
-  const rows = useMemo(() => {
-    const r = rng(11);
-    return strengths.map((s) => Array.from({ length: Math.round(s * s * 70) }, () => r() * 350));
-  }, [strengths]);
-  return (
-    <svg viewBox="0 0 350 24" preserveAspectRatio="none" className="block h-6 w-full overflow-hidden" aria-hidden>
-      <g className="raster">
-        {rows.map((row, ri) => row.flatMap((x, j) => [0, 350].map((off) => (
-          <rect key={`${ri}-${j}-${off}`} x={x + off} y={ri * 5} width={1} height={3.5} fill={ri === firing ? 'var(--color-violet)' : '#4A4A5A'} />
-        ))))}
-      </g>
-    </svg>
-  );
-}
-
 /* ---------- A neuron sitting on a linear track (novelty reading) ---------- */
 export function NeuronMarker({ at }: { at: number }) {
   return (

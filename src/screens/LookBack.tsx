@@ -19,7 +19,7 @@ const STATUS = {
 
 function Detail({ day, d, fresh, today }: { day: string; d?: DaySummary; fresh?: string[]; today: boolean }) {
   return (
-    <section aria-label={`Day ${dayLabel(day)}`} className="mt-5 border border-line-2 bg-panel p-4">
+    <section aria-label={`Day ${dayLabel(day)}`} className="mt-5 rounded-card border border-line-2 bg-panel p-4">
       <div className="label flex justify-between gap-3"><span className="text-ink-2">{dayLabel(day)}</span><span className="text-violet-ink">{d?.novelty != null ? `Novelty ${d.novelty.toFixed(2)}` : 'No reading'}</span></div>
       {d?.novelty == null && (
         <p className="mt-2.5 text-[13px] leading-[1.45] text-ink-2">
@@ -52,7 +52,7 @@ function moved({ before: a, after: b }: Change): string {
 
 function Changes({ list, onDone }: { list: Change[]; onDone: () => void }) {
   return (
-    <section aria-label="Days worked out again" className="mt-5 border border-line-2 bg-panel p-4 pb-1.5">
+    <section aria-label="Days worked out again" className="mt-5 rounded-card border border-line-2 bg-panel p-4 pb-1.5">
       <div className="label text-ink-2">{plural(list.length, 'day')} changed</div>
       <p className="mt-2.5 text-[13px] leading-[1.45] text-ink-2">All saved days were worked out again. When the phone went silent and came back at the same place, that is no longer counted as a new arrival.</p>
       <ul className="mt-3 flex flex-col gap-2 text-[13px] leading-[1.45]">
@@ -82,7 +82,7 @@ export function LookBack({ s, onBack }: { s: DaysState; onBack: () => void }) {
 
   return (
     <Screen>
-      <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 items-center self-start px-1 font-mono text-xs text-ink-2">‹ Back</button>
+      <button type="button" onClick={onBack} className="-ml-1 -mt-2 min-h-11 min-w-11 self-start px-1 text-left text-base text-ink-2">‹ Back</button>
       <div className="mt-2 flex items-center justify-between gap-3">
         <h1 className="text-[22px] font-medium leading-tight">{monthName(month)}</h1>
         <div className="flex gap-2">

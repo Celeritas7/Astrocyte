@@ -28,3 +28,7 @@
 .habit-page>.month-look{margin:14px 0}
 .habit-page.theme-plain :is(.habit-primary,button.selected){color:white}
 .habit-page .habit-review{width:100%;min-height:48px;margin:12px 0}
+/* Plain sits on the app's own background. */
+.habit-page.theme-plain{background:transparent;border-radius:0;padding-left:20px;padding-right:20px;color:var(--color-ink-1)}
+.habit-page :is(.habit-month,.quick-log){border-radius:16px;background:var(--color-panel)}
+.habit-page .habit-month.habit-month button,.habit-page .quick-log.quick-log button,.quick-log.quick-log input{border-radius:10px}

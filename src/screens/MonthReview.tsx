@@ -70,7 +70,7 @@ export function MonthReview({ userId = null, onBack }: { userId?: string | null;
 
   return (
     <Screen className="pb-8">
-      <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 items-center self-start px-1 font-mono text-xs text-ink-2">‹ Back</button>
+      <button type="button" onClick={onBack} className="-ml-1 -mt-2 min-h-11 min-w-11 self-start px-1 text-left text-base text-ink-2">‹ Back</button>
       <div className="mt-2 flex items-center justify-between gap-3">
         <h1 className="text-[22px] font-medium leading-tight">{monthName(month, { month: 'long', year: 'numeric' })}</h1>
         <div className="flex gap-2">

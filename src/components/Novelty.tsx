@@ -1,4 +1,3 @@
-import type { TodayData } from '../types';
 import { whyNot, type Novelty as Reading } from '../lib/novelty';
 import { NeuronMarker } from './Neural';
 
@@ -28,21 +27,6 @@ function Bars({ values, label }: { values: (number | null)[]; label?: string }) 
         <span>−{values.length} d</span>{values.includes(null) && <span>dashed = no reading</span>}<span>today</span>
       </div>
     </>
-  );
-}
-
-/** From data/mock.ts, for the ?day and ?data previews. */
-export function SampleNovelty({ d, showHistory }: { d: TodayData; showHistory: boolean }) {
-  return (
-    <div className="pt-4">
-      <div className="label flex justify-between gap-3 text-ink-3"><span>Novelty · today</span><span>{d.sources}</span></div>
-      <div className="mt-3.5 flex items-baseline gap-3.5">
-        <span className="font-mono text-[44px] leading-none tracking-[-.02em]">{d.novelty.toFixed(2)}</span>
-        <span className="font-mono text-xs leading-[1.3] text-ink-2">14-day median {d.median.toFixed(2)}<br />{d.note}</span>
-      </div>
-      <Scale value={d.novelty} median={d.median} />
-      {showHistory && d.history && <Bars values={d.history} />}
-    </div>
   );
 }
 

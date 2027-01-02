@@ -1,22 +1,25 @@
 @import "tailwindcss";
 
-/* Design tokens — see README "Tokens". Violet = the instrument. Amber = him. Everything else grey. */
+/* Design tokens — see README "Tokens". Violet = the instrument. Amber = him. Everything else grey on warm white. */
 @theme {
-  --color-bg: #0A0A0F;
-  --color-panel: #111118;
-  --color-line: #1C1C25;
-  --color-line-2: #2A2A36;
-  --color-dendrite: #2E2E3C;
-  --color-ink-1: #ECECF1;
-  --color-ink-2: #A0A0AE;
-  --color-ink-3: #84849A;
-  --color-ink-4: #3A3A47;
-  --color-violet: #9B4FD1;
-  --color-violet-ink: #B98BE6;
-  --color-amber: #E0A458;
+  --color-bg: #F7F5F1;
+  --color-panel: #FFFFFF;
+  --color-line: #E9E5DC;
+  --color-line-2: #E2DDD3;
+  --color-dendrite: #DDD5E4;
+  --color-ink-1: #211D2A;
+  --color-ink-2: #625C6D;
+  --color-ink-3: #6E6878;
+  --color-ink-4: #BDB6C4;
+  --color-violet: #7A35B0;
+  --color-violet-ink: #6B2A9E;
+  --color-violet-soft: #F0E6F8;
+  --color-amber: #8F5510;
 
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-mono: "IBM Plex Sans", system-ui, sans-serif; /* numbers: same face, even widths (see .font-mono) */
+
+  --radius-card: 16px;
 }
 
 @layer base {
@@ -24,24 +27,24 @@
   body { -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
   button { cursor: pointer; }
   button:disabled { cursor: default; }
+  button, input:not([type="checkbox"]), select, textarea { border-radius: 12px; }
+  :focus-visible { outline: 2px solid var(--color-violet); outline-offset: 2px; }
 }
 
 @layer components {
-  /* Mono label: every number, axis and section label */
+  /* Small heading or note */
   .label {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1;
+    font-size: 13px;
+    line-height: 1.25;
     font-weight: 500;
-    letter-spacing: .08em;
-    text-transform: uppercase;
   }
-  .partial { background: linear-gradient(135deg, var(--color-violet) 50%, #15151C 50%); }
+  .font-mono { font-variant-numeric: tabular-nums; }
+  .partial { background: linear-gradient(135deg, var(--color-violet) 50%, var(--color-panel) 50%); }
 }
 
 /* ---------- Motion: every effect is data-driven; all of it is removed under reduced motion ---------- */
 .soma-pulse { animation: soma 2.4s ease-out infinite; }
-@keyframes soma { 0% { box-shadow: 0 0 0 0 rgb(155 79 209 / .5); } 100% { box-shadow: 0 0 0 10px rgb(155 79 209 / 0); } }
+@keyframes soma { 0% { box-shadow: 0 0 0 0 rgb(122 53 176 / .5); } 100% { box-shadow: 0 0 0 10px rgb(122 53 176 / 0); } }
 
 .flow {
   fill: none; stroke: var(--color-violet-ink); stroke-width: 1.6; stroke-linecap: round;
@@ -57,9 +60,6 @@
 
 .spin-dash { animation: dash 2.8s linear infinite; }
 @keyframes dash { to { stroke-dashoffset: -8; } }
-
-.raster { animation: raster 16s linear infinite; }
-@keyframes raster { to { transform: translateX(-350px); } }
 
 .edge-sweep {
   position: absolute; top: 0; left: 0; height: 1px; width: 90px; pointer-events: none;

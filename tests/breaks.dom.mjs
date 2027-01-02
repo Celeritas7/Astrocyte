@@ -45,8 +45,8 @@ let root; const mount = async (userId = 'u1') => { if (root) await act(() => roo
 const shown = () => $('section p').textContent, tried = () => M.readBudget();
 
 await test('Done counts once in the budget; Undo takes it back; the answer is kept', async () => {
-  await mount(); const first = shown(); await click('Another one'); const second = shown(); assert.notEqual(second, first);
-  await click('Done'); assert.deepEqual(tried().map((t) => [t.note, t.day]), [[second, M.today()]]); assert.match($('[role=status]').textContent, /Counted in Budget/);
+  await mount(); const first = shown(); await click('Another'); const second = shown(); assert.notEqual(second, first);
+  await click('Done'); assert.deepEqual(tried().map((t) => [t.note, t.day]), [[second, M.today()]]); assert.match($('[role=status]').textContent, /That is 1 new thing this month/);
   await mount(); assert.equal(shown(), second); assert.equal(button('Done'), undefined); await click('Undo'); assert.equal(tried().length, 0); assert.equal(shown(), second);
 });
 await test('Not today adds nothing and blames nobody', async () => {
@@ -61,6 +61,6 @@ await test('own suggestions and the switch', async () => {
 });
 await test('another account: no answers shown, and its budget is left alone', async () => {
   await mount('u2'); assert.equal($('#root').textContent, '');
-  localStorage.setItem(M.META, JSON.stringify({ user: 'someone' })); await mount(); await click('Done'); assert.equal(tried().length, 0); assert.doesNotMatch($('[role=status]').textContent, /Budget/);
+  localStorage.setItem(M.META, JSON.stringify({ user: 'someone' })); await mount(); await click('Done'); assert.equal(tried().length, 0); assert.equal($('[role=status]').textContent, 'Done.');
 });
 await act(() => root.unmount());
