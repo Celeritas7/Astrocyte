@@ -55,6 +55,8 @@ export interface Paper { page: string; paper: string; scale: number; /** Width o
 /** The page is drawn for A4 and scaled. A custom size is always used lying down, and its spare room goes to the boxes. */
 export function paperOf(c: SheetChoice): Paper {
   const s = SIZES.find((x) => x.id === c.size);
+  // Standing up: the same drawing, 190 mm wide, with the spare height given to the boxes.
+  if (s && c.tall && s.id !== 'a5x2') { const [w, h] = s.page.split(' '); return { page: `${h} ${w}`, paper: `${s.label} portrait`, scale: s.scale, wide: 190, extra: 87, two: false }; }
   if (s) return { page: s.page, paper: s.paper, scale: s.scale, wide: 277, extra: 0, two: s.id === 'a5x2' };
   const w = Math.max(...c.custom), h = Math.min(...c.custom), scale = Math.floor(Math.min(w / 297, h / 210) * 1000) / 1000;
   return { page: `${w}mm ${h}mm`, paper: `${w} × ${h} mm`, scale, wide: Math.floor(w / scale - 20), extra: Math.max(0, Math.floor(h / scale - 210)), two: false };
@@ -62,7 +64,7 @@ export function paperOf(c: SheetChoice): Paper {
 
 export const SHEET_KEY = 'astrocyte.sheet.v1';
 export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size; /** mm */ custom: [number, number]; weekends: Weekends;
-  /** Only this group's habits (null = all). With a group chosen, no ideas and no other habit is printed. */ group: Filter; /** Print what is recorded instead of empty boxes. */ marks: boolean }
+  /** Only this group's habits (null = all). With a group chosen, no ideas and no other habit is printed. */ group: Filter; /** Print what is recorded instead of empty boxes. */ marks: boolean; /** A4 standing up (portrait). */ tall: boolean }
 export function readChoice(x: unknown): SheetChoice {
   const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetChoice>;
   const list = (l: unknown) => (Array.isArray(l) ? l.filter((s): s is string => typeof s === 'string') : []);
@@ -70,7 +72,7 @@ export function readChoice(x: unknown): SheetChoice {
   const custom: [number, number] = Array.isArray(v.custom) && v.custom.length === 2 && v.custom.every(side) ? v.custom : [297, 210];
   return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows',
     theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: v.size === 'custom' ? 'custom' : SIZES.find((s) => s.id === v.size)?.id ?? 'a4',
-    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show', group: readFilter(v.group), marks: v.marks === true };
+    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show', group: readFilter(v.group), marks: v.marks === true, tall: v.tall === true };
 }
 /** A picked idea becomes a habit. A fixed id, so two devices make the same one. */
 export const ideaHabitId = (id: string) => `idea-${id}`;
