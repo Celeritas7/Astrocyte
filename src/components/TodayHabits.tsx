@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { addEvent, editEvent, eventText, eventTime, markOf, newEvent, removeEvent, type Habit, type HabitStore, type Mark } from '../lib/habits';
 import { inUse, tapHabit } from '../lib/ideas';
 import { useDay } from '../lib/useLists';
+import { inFilter } from '../lib/groups';
+import { GroupChips, useFilter } from './GroupChips';
 import { H2, List, card, field, plain, second } from './kit';
 
 const WORDS: Partial<Record<Mark, string>> = { part: 'Partly done', neutral: 'Not today', lapse: 'Gave in', missed: 'Missed', logged: 'Craving logged' };
@@ -42,14 +44,17 @@ function Row({ h, day, store }: { h: Habit; day: string; store: HabitStore }) {
 }
 
 export function TodayHabits({ store, onOpen }: { store: HabitStore; onOpen: () => void }) {
-  const day = useDay(), habits = inUse(store.data.habits);
+  const day = useDay(), every = inUse(store.data.habits), [filter, pick] = useFilter(store.data);
+  const habits = every.filter((h) => inFilter(h, filter)), ungrouped = every.some((h) => !h.group?.length);
   const done = habits.filter((h) => ['done', 'part'].includes(markOf(h, day))).length;
   return (
     <section aria-label="Habits">
       <H2 side={habits.length ? `${done} of ${habits.length}` : undefined}>Habits</H2>
       {store.error && <p role="alert" className="mb-2.5 text-[15px] text-amber">{store.error}</p>}
-      {habits.length ? <List>{habits.map((h) => <Row key={h.id} h={h} day={day} store={store} />)}</List>
-        : <button type="button" onClick={onOpen} className={`${card} min-h-[60px] w-full px-4 text-left text-violet-ink`}>+ Add your first habit</button>}
+      <GroupChips data={store.data} filter={filter} onPick={pick} ungrouped={ungrouped} />
+      {filter !== null && !habits.length && every.length > 0 && <p className="mt-2 text-[15px] text-ink-2">No habits in this group.</p>}
+      {habits.length ? <List className={filter !== null ? 'mt-2' : ''}>{habits.map((h) => <Row key={h.id} h={h} day={day} store={store} />)}</List>
+        : !every.length && <button type="button" onClick={onOpen} className={`${card} min-h-[60px] w-full px-4 text-left text-violet-ink`}>+ Add your first habit</button>}
     </section>
   );
 }

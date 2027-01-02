@@ -16,7 +16,7 @@ const click=async text=>{const el=[...document.querySelectorAll('button')].find(
 // An account with one named habit.
 localStorage.setItem('astrocyte.habits.v1',JSON.stringify({habits:[{id:'starter',name:'Walk',alias:'Routine A',kind:'making',office:false,issue:'',trigger:'',action:'',suggestion:'',entries:{}}]}));
 await act(()=>root.render(React.createElement(Habits)));
-await click('Walk');await click('21-day plan');
+await click('Walk');await click('Ongoing');
 assert.equal(document.querySelectorAll('.routine-day').length,21);
 assert.ok([...document.querySelectorAll('.routine-day')].every(e=>e.disabled));
 await click('Start today');
@@ -64,7 +64,7 @@ assert.ok(document.querySelector('.ritual-done'));
 assert.ok(JSON.parse(localStorage.getItem('astrocyte.habits.v1')).habits.find(h=>h.id==='import-test').entries);
 await act(()=>document.querySelector('.ritual-status button').click());assert.ok(!document.querySelector('.ritual-done'));
 await click('Not at office today');assert.ok(document.querySelector('.ritual-away').getAttribute('aria-pressed')==='true');
-await click('Mark as office day');await click('21-day plan');
+await click('Mark as office day');await click('21-day training');
 assert.equal(document.querySelectorAll('.routine-day .routine-action').length,0);
 assert.equal(document.querySelector('.routine-plan').textContent.split('Confirm the daily action.').length-1,1);
 assert.ok([...document.querySelectorAll('.routine-day')].every(e=>!e.textContent.includes('Confirm the daily action.')));

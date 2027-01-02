@@ -19,7 +19,7 @@ for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) {
 assert.equal(M.sheetDays('2027-01')[0].letter, 'F');
 assert.equal(M.sheetStart('2026-12-26'), '2027-01'); assert.equal(M.sheetStart('2026-12-10'), '2026-12'); assert.equal(M.sheetStart('2027-02-28'), '2027-03');
 assert.equal(new Set(M.IDEAS.map((i) => i.id)).size, M.IDEAS.length);
-assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4', custom: [297, 210], weekends: 'show' });
+assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4', custom: [297, 210], weekends: 'show', group: null, marks: false });
 console.log('PASS: days, weekly boxes and month choice for three years.');
 
 const h = (id, name, alias, kind = 'making') => ({ id, name, alias, kind, issue: '', trigger: '', action: '', suggestion: '', office: false, entries: {} });
