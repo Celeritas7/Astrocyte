@@ -44,6 +44,8 @@ type Sub = 'budget' | 'interests' | 'prompts' | 'log' | 'lookback' | 'review' | 
 export default function App() {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [page, setPage] = useState<Sub | null>(null);
+  /** Tapping Habits in the menu always opens its first page. */
+  const [visit, setVisit] = useState(0);
   const [adding, setAdding] = useState<'menu' | 'tried' | null>(null);
   const [logKind, setLogKind] = useState<LogKind | null>(null);
   /** The flag being marked wrong. */
@@ -67,7 +69,7 @@ export default function App() {
   const right = (f: FlagItem | null) => { if (f) flagLog.say(f.id, { said: 'right' }, shown(f)); };
   const undo = (f: FlagItem | null) => { if (f) flagLog.say(f.id, null); };
   const close = () => setPage(null);
-  const goTab = (t: Tab) => { setPage(null); setTab(t); save('astrocyte.tab', t); };
+  const goTab = (t: Tab) => { setPage(null); setTab(t); setVisit((n) => n + 1); save('astrocyte.tab', t); };
   const openPage = page === 'flag' && !flag ? null : page;
   useBackLayer(openPage != null, close);
   useBackLayer(adding != null, () => setAdding(null));
@@ -89,7 +91,7 @@ export default function App() {
   };
   const tabs: Record<Tab, () => ReactNode> = {
     today: () => <Today userId={user} pattern={reading?.flagged ? reading.pattern : null} onHabits={() => goTab('habits')} onExplore={() => goTab('explore')} />,
-    habits: () => <Habits onReview={() => setPage('review')} />,
+    habits: () => <Habits key={visit} onReview={() => setPage('review')} />,
     explore: () => <Explore userId={user} onBudget={() => setPage('budget')} onTried={() => setAdding('tried')} onInterests={() => setPage('interests')} onPrompts={() => setPage('prompts')} />,
     mirror: () => <Mirror flag={flag} item={flagLog.current} record={flagLog.list} novelty={fresh} reading={reading} stays={stays} onFlag={() => setPage('flag')} onRight={() => right(flagLog.current)} onWrong={() => setWrongFor(flagLog.current)}
       onRecord={() => setPage('record')} onLookBack={() => setPage('lookback')} onReview={() => setPage('review')} onSelf={() => setPage('self')} />,

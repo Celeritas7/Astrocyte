@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.test', pretendToBeVisual: true });
 for (const k of ['window', 'document', 'localStorage', 'HTMLElement', 'Event', 'MouseEvent']) globalThis[k] = dom.window[k];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-await build({ stdin: { contents: `export * from './src/lib/habits'; export { QuickLog } from './src/components/QuickLog'; export { Habits } from './src/screens/Habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.quick-log-test.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', loader: { '.css': 'empty' } });
+await build({ stdin: { contents: `export * from './src/lib/habits'; export * from './src/lib/ideas'; export { Habits } from './src/screens/Habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.quick-log-test.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', loader: { '.css': 'empty' } });
 const React = await import('react'); const { act } = React; const { createRoot } = await import('react-dom/client');
 const M = await import('./.quick-log-test.mjs');
 await unlink('tests/.quick-log-test.mjs');
@@ -39,26 +39,27 @@ for (const name of ['New habit to build', 'New habit to break', 'My first habit'
 assert.ok(!M.isUnnamed(walk));
 console.log('PASS: outcomes from taps, streaks, held off, runs with dates, backup round trip.');
 
-// Taps on screen
-const stored = () => JSON.parse(localStorage.getItem(M.KEY)); const t = M.today();
-localStorage.setItem(M.KEY, JSON.stringify({ habits: [sweets, { ...walk, id: 'blank', name: 'New habit to build' }, { ...walk, entries: { [t]: e('Missed') } }] }));
-const App = () => { const store = M.useHabits(); return React.createElement(M.QuickLog, { store }); };
-const root = createRoot(document.getElementById('root')); await act(() => root.render(React.createElement(App)));
-const button = (x, at = 0) => [...document.querySelectorAll('button')].filter((b) => b.textContent.startsWith(x) || b.getAttribute('aria-label') === x)[at];
-const click = (x) => { const b = button(x); assert.ok(b, x); return act(() => b.click()); };
-assert.equal(document.querySelectorAll('.ql-row').length, 2); assert.ok(document.body.textContent.includes('1 unnamed habit in Habits'));
-await click('Sweets'); let entry = stored().habits[0].entries[t];
-assert.equal(entry.events.length, 1); assert.equal(entry.events[0].kind, 'craving'); assert.ok(Math.abs(Date.parse(entry.events[0].at) - Date.now()) < 5000);
-await click('Undo'); assert.equal(stored().habits[0].entries[t], undefined);
-await click('Walk'); assert.equal(stored().habits[2].entries[t].events[0].kind, 'done'); await click('Undo'); assert.deepEqual(stored().habits[2].entries[t], e('Missed'));
-await click('More for Sweets'); await click('Held off'); entry = stored().habits[0].entries[t]; assert.equal(entry.events[0].outcome, 'held'); assert.equal(entry.status, 'Resisted');
-await click('Gave in'); entry = stored().habits[0].entries[t]; assert.equal(entry.events.length, 1); assert.equal(entry.status, 'Lapse');
-await click('Sweets'); assert.ok(button('Undo')); await act(() => new Promise((ok) => setTimeout(ok, 5100))); assert.ok(!button('Undo'), 'Undo leaves after 5 seconds'); assert.equal(stored().habits[0].entries[t].events.length, 2);
+// The month squares
+const now = day(10), T = (x, n) => ({ ...x, entries: { ...x.entries, ...Object.fromEntries(Object.entries(n).map(([d, v]) => [day(d), e(v)])) } });
+const a = T(walk, { 1: 'Full', 2: 'Full', 3: 'Rest', 5: 'Full' }), b = T({ ...sweets }, { 2: 'Resisted', 4: 'Lapse', 5: 'Lapse' });
+const at = (n, l = [a, b]) => M.dayState(l, day(n), now);
+assert.equal(at(1), 'all', 'the second habit had not started'); assert.equal(at(2), 'all'); assert.equal(at(3), 'none'); assert.equal(at(5), 'some'); assert.equal(at(4), 'none'); assert.equal(at(10), 'none');
+assert.equal(M.dayState([T(walk, { 10: 'Full' }), sweets], now, now), 'some', 'today waits for a habit without a record');
+const weekly = { ...M.ideaHabit(M.IDEAS.find((i) => i.weekly)) }; assert.equal(at(2, [a, weekly]), 'all', 'a weekly habit is not waited for'); assert.equal(at(4, [T(weekly, { 4: 'Full' })]), 'all');
+assert.equal(M.dayState([{ ...T(walk, { 1: 'Full' }), plan: { start: day(1), duration: 7, weekdaysOnly: true } }, T(sweets, { 1: 'Resisted', 5: 'Resisted' })], day(5), now), 'all', '5 Dec 2026 is a Saturday off');
+// One tap on a tick
+const noon = new Date(2026, 11, 10, 12), tapped = M.tapHabit(walk, now, noon); assert.equal(tapped.entries[now].events.length, 1, 'today keeps the time'); assert.deepEqual(M.tapHabit(tapped, now, noon).entries, {});
+assert.equal(M.tapHabit(walk, day(9), noon).entries[day(9)].events, undefined, 'an earlier day makes up no time');
+for (const x of ['Partial', 'Rest', 'Missed']) assert.equal(M.tapHabit(T(walk, { 9: x }), day(9), noon), null); assert.equal(M.tapHabit(T(sweets, { 9: 'Lapse' }), day(9), noon), null, 'other answers open instead');
+console.log('PASS: month squares and one-tap rules.');
+
+// The habit page reads the same record, and its answers keep the taps.
+const t = M.today(), stored = () => JSON.parse(localStorage.getItem(M.KEY));
+localStorage.setItem(M.KEY, JSON.stringify({ habits: [{ ...sweets, entries: { [t]: e('Resisted', [ev('held'), ev()]) } }] }));
+dom.window.scrollTo = () => {}; dom.window.HTMLElement.prototype.scrollIntoView = () => {};
+const root = createRoot(document.getElementById('root')); await act(() => root.render(React.createElement(M.Habits)));
+const click = (x) => { const b = [...document.querySelectorAll('button')].find((n) => n.textContent.startsWith(x)); assert.ok(b, x); return act(() => b.click()); };
+await click('Sweets'); await click('Not today');
+const entry = stored().habits[0].entries[t]; assert.equal(entry.status, 'Not applicable'); assert.equal(entry.events.length, 2);
 await act(() => root.unmount());
-// The Habits screen reads the same record, and its outcome buttons keep the taps.
-dom.window.matchMedia = () => ({ matches: false }); dom.window.HTMLElement.prototype.scrollIntoView = () => {};
-const second = createRoot(document.getElementById('root')); await act(() => second.render(React.createElement(M.Habits)));
-await act(() => [...document.querySelectorAll('.habit-statuses button')].find((b) => b.textContent === 'Not applicable').click());
-entry = stored().habits[0].entries[t]; assert.equal(entry.status, 'Not applicable'); assert.equal(entry.events.length, 2);
-await act(() => second.unmount());
-console.log('PASS: one tap, undo within 5 s, held off / gave in, chosen outcome keeps the taps.');
+console.log('PASS: a chosen answer keeps the taps.');

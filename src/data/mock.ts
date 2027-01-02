@@ -1,6 +1,6 @@
-// Phase 1 mock data. Only the self-model and the examples in Habits still read from here.
+// Phase 1 mock data. Only the self-model still reads from here.
 import { pts } from '../lib/chart';
-import type { DayState, Trajectory } from '../types';
+import type { Trajectory } from '../types';
 
 export const trajectories: Trajectory[] = [
   {
@@ -63,20 +63,3 @@ export const thinTrajectories: Trajectory[] = [
     axis: ['1 decision in 9 days', 'not enough to say anything'],
   },
 ];
-
-export const making = {
-  name: 'Strength, 06:30',
-  month: 'October 2026',
-  firstWeekday: 3, // 1 Oct 2026 is a Thursday; grid starts Monday
-  days: 31,
-  since: 4,
-  today: 24,
-  states: {
-    4: 'rest', 5: 'full', 6: 'full', 7: 'partial', 8: 'full', 9: 'full', 10: 'partial', 11: 'rest',
-    12: 'full', 13: 'full', 14: 'partial', 15: 'full', 16: 'partial', 17: 'full', 18: 'rest',
-    19: 'full', 20: 'full', 21: 'partial', 22: 'full', 23: 'partial', 24: 'full',
-  } as Record<number, DayState>,
-};
-
-export const breaking = { name: 'Phone before 08:00', since: 16, today: 24, lapses: [17, 19] };
-
