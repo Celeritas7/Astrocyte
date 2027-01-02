@@ -37,11 +37,10 @@ test('missing day: no reading, never a low number, and not compared with later',
   assert.equal(r.today.value, 0); assert.equal(r.today.base, 13);
   const now = read(same(27, []));
   assert.equal(now.today.value, null); assert.equal(now.last.label, 'Thu 19');
-  assert.equal(N.whyNot(now.today), 'Nothing recorded since 06:00. A reading needs 9 h.');
 });
 test('a day with only an evening recorded has no reading', () => {
   const r = read(same(20, [stay(FRI, '19:40', '23:59', 'home')])).today;
-  assert.deepEqual([r.value, r.recorded], [null, 260]); assert.equal(N.whyNot(r), '4 h 20 min recorded since 06:00. A reading needs 9 h.');
+  assert.deepEqual([r.value, r.recorded], [null, 260]);
 });
 test('hours without a recording don\'t change the number', () => {
   assert.equal(read(same(20, [stay(FRI, '6:00', '8:10', 'home'), stay(FRI, '9:00', '18:10', 'office')])).today.value, 0);
@@ -58,7 +57,7 @@ test('today so far: needs half the time so far, at least 4 hours', () => {
   assert.equal(at('14:00', [...am, stay(FRI, '9:00', null, 'office')]).value, 0);
 });
 test('fewer than 5 days to compare with: no reading, and it says so', () => {
-  const r = read(same(4)); assert.equal(r.today.why, 'comparison'); assert.equal(N.whyNot(r.today), '4 of the 14 days before have enough recordings. A reading needs 5.');
+  const r = read(same(4)); assert.equal(r.today.why, 'comparison');
   assert.equal(read(same(5)).today.value, 0); assert.equal(read([]).today.value, null);
 });
 test('an old saved copy does not pass yesterday off as today', () => {
@@ -68,5 +67,4 @@ test('an old saved copy does not pass yesterday off as today', () => {
 test('unnamed stops are one place; wording stays neutral', () => {
   const u = (d) => [stay(d, '6:00', '23:59', null)];
   assert.equal(read([...Array.from({ length: 10 }, (_, i) => addDays(FRI, i - 10)).flatMap(u), ...u(FRI)]).today.value, 0);
-  assert.doesNotMatch(N.whyNot(read([]).today), /should|bad|better|fail/i);
 });

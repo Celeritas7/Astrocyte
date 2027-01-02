@@ -99,7 +99,3 @@ export function novelty(stays: Stay[], readAt: number, now: number): Novelty {
 }
 
 export const duration = (m: number) => (m < HOUR ? `${m} min` : `${Math.floor(m / HOUR)} h${m % HOUR ? ` ${m % HOUR} min` : ''}`);
-/** Why today has no reading. */
-export const whyNot = (d: DayNovelty) => (d.why === 'recordings'
-  ? `${d.recorded ? duration(d.recorded) : 'Nothing'} recorded since 06:00. A reading needs ${duration(d.needed)}.`
-  : `${d.base} of the ${BACK} days before have enough recordings. A reading needs ${MIN_BASE}.`);

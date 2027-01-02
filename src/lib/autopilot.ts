@@ -182,7 +182,7 @@ export interface Pattern {
   unnamedStops: number;
   /** Same start, end and window, but the short stops on the way were not the same. */
   stopsDiffer: boolean;
-  evidence: Extract<Evidence, { kind: 'route' }>;
+  evidence: Evidence;
 }
 
 function findRoute(visits: Visit[], sampled: Set<string>, today: string, skipShort: boolean): Pattern | null {
@@ -216,7 +216,7 @@ function findRoute(visits: Visit[], sampled: Set<string>, today: string, skipSho
     matched: hits.length, sampled: withData.length, window: range(hits),
     strength: Math.min(1, hits.length * (THRESHOLD / ROUTE_MIN)), // the 4th repeat reaches the threshold
     unnamedStops: stops.filter((s) => !s.named).length,
-    evidence: { kind: 'route', title: 'Evidence · route trace', range: `${days[0].day} – ${days[days.length - 1].day}`, stops: stops.map((s) => s.name), days },
+    evidence: { stops: stops.map((s) => s.name), days },
   };
 }
 
@@ -252,7 +252,7 @@ function findPlace(visits: Visit[], days: string[], today: string): Pattern | nu
     kind: 'place', stopsDiffer: false, id: best.key, stops: [best.name], toHome: false, matched: at.size, sampled: counted.length,
     window: range(best.hits), strength: at.size / counted.length, unnamedStops: 0,
     evidence: {
-      kind: 'route', title: 'Evidence · arrivals', range: `${dayLabel(shown[0])} – ${dayLabel(shown[shown.length - 1])}`, stops: [best.name],
+      stops: [best.name],
       days: shown.map((d) => (at.has(d) ? { day: dayLabel(d), time: clock(at.get(d)!) } : { day: dayLabel(d), time: null, note: 'not in this window' })),
     },
   };
@@ -302,7 +302,7 @@ export function analyse(stays: Stay[], now: number): Autopilot {
 
 export const claim = (p: Pattern) => `${p.stopsDiffer ? p.stops.join(' → ') : p.kind === 'route' ? 'Same stops' : 'Same place'}, same window, ${p.matched} of ${plural(p.sampled, 'day')}`;
 
-/** Stable per pattern, so a challenge stays attached to it. Far above the sample flag numbers. */
+/** Stable per pattern, so an answer stays attached to it. */
 function flagId(id: string) {
   let h = 0;
   for (const ch of id) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
@@ -313,13 +313,13 @@ export function toFlag(a: Autopilot): Flag | null {
   const p = a.pattern;
   if (!a.flagged || !p) return null;
   return {
-    id: flagId(p.id), dim: 'F1', dimName: 'Autopilot', live: true, status: 'open', statusLabel: 'Open',
+    id: flagId(p.id), dim: 'F1',
     claim: claim(p),
     summary: p.stopsDiffer ? `Left ${p.window} · short stops not compared` : p.kind === 'route' ? `Left ${p.window} · ${p.stops.join(' → ')}` : `Arrived ${p.window} · ${p.stops[0]}`,
-    confidence: a.confidence, confidenceLabel: 'Confidence',
+    confidence: a.confidence,
     sampleNote: `${plural(a.days, 'day')} of stays · strength ${a.strength.toFixed(2)}`,
     caveat: p.unnamedStops ? `${plural(p.unnamedStops, 'stop')} on this route ${p.unnamedStops === 1 ? 'has' : 'have'} no name, so it may not be the same place each day. Confidence is lowered by 0.10.`
-      : p.stopsDiffer ? `Stops of ${SHORT_STOP} minutes or less on the way are left out, because they were not shown to be the same each day. +1 means one such stop that day.` : undefined,
+      : p.stopsDiffer ? `Stops of ${SHORT_STOP} minutes or less on the way are left out, because they were not the same each day.` : undefined,
     evidence: p.evidence,
   };
 }
@@ -327,7 +327,7 @@ export function toFlag(a: Autopilot): Flag | null {
 /** Only what was known at `at`: later stays are dropped, a running stay is still open. */
 export const knownAt = (stays: Stay[], at: number) => stays.filter((s) => Date.parse(s.since) <= at).map((s) => (s.until && Date.parse(s.until) > at ? { ...s, until: null } : s));
 
-/** F1's own line on the Self-model: the same reading, repeated for each past day. */
+/** F1's own line on Five patterns: the same reading, repeated for each past day. */
 export function toTrajectory(stays: Stay[], now: number): Trajectory | null {
   const today = tokyoDay(now);
   const series: { day: string; a: Autopilot }[] = [];
@@ -341,9 +341,7 @@ export function toTrajectory(stays: Stay[], now: number): Trajectory | null {
   if (!last) return null;
   const band = (a: Autopilot) => (1 - a.confidence) / 2;
   return {
-    dim: 'F1', name: 'Autopilot', meta: `${series.length} D · DAILY · your stays`, source: 'location', estimable: true,
     points: series.map(({ a }) => ({ v: a.strength, lo: Math.max(0, a.strength - band(a)), hi: Math.min(1, a.strength + band(a)) })),
-    now: last.a.strength, band: `±${band(last.a).toFixed(2)}`,
-    axis: [dayLabel(series[0].day), 'today'], axisNote: 'band = 1 − confidence',
+    axis: [dayLabel(series[0].day), 'today'],
   };
 }

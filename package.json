@@ -12,6 +12,7 @@
     "test:autopilot": "node tests/autopilot.mjs",
     "test:novelty": "node tests/novelty.mjs",
     "test:days": "node tests/days.mjs",
+    "test:words": "node tests/words.dom.mjs",
     "test:flags": "node tests/flags.mjs",
     "test:month-sheet": "node tests/month-sheet.dom.mjs",
     "test:budget": "node tests/budget.dom.mjs",

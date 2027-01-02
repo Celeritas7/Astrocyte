@@ -17,10 +17,10 @@ test('same route 5 days: flagged, with stops, days and times', () => {
   assert.equal(a.strength, 1); assert.equal(a.confidence, 0.78);
   const f = A.toFlag(a);
   assert.equal(f.claim, 'Same stops, same window, 7 of 7 days');
-  assert.equal(f.evidence.kind, 'route'); assert.equal(f.evidence.days.length, 7);
+  assert.equal(f.evidence.days.length, 7);
   assert.match(f.evidence.days[6].day, /^Fri 20$/); assert.match(f.evidence.days[6].time, /^18:\d\d$/);
   assert.equal(A.toFlag(A.analyse(stays.slice().reverse(), night)).id, f.id, 'order of rows does not matter');
-  assert.ok(f.live && f.id > 1e6);
+  assert.ok(f.id > 1e6);
 });
 test('exactly 5 days, then 4: threshold is met at 4 and not at 3', () => {
   const only = (n) => days(FRI, 14, (d) => (d > addDays(FRI, -n) ? {} : { via: d < '2026-11-16' ? [] : ['gym'], leave: d < '2026-11-12' ? '15:00' : `${10 + Number(d.slice(8)) % 7}:00`, out: `${1 + Number(d.slice(8)) % 5}:0` }));
@@ -182,6 +182,6 @@ test('new places: only with 14 days to compare with', () => {
 test('trajectory uses only what was known each day; wording stays an observation', () => {
   const stays = days(FRI, 20, () => ({}));
   const t = A.toTrajectory(stays, night), a = A.analyse(stays, night);
-  assert.equal(t.now, a.strength); assert.equal(t.points.length, 14);
+  assert.equal(t.points.at(-1).v, a.strength); assert.equal(t.points.length, 14);
   assert.doesNotMatch(JSON.stringify(A.toFlag(a)), /should|try |avoid|better|bad/i);
 });

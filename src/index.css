@@ -43,48 +43,21 @@
 }
 
 /* ---------- Motion: every effect is data-driven; all of it is removed under reduced motion ---------- */
-.soma-pulse { animation: soma 2.4s ease-out infinite; }
-@keyframes soma { 0% { box-shadow: 0 0 0 0 rgb(122 53 176 / .5); } 100% { box-shadow: 0 0 0 10px rgb(122 53 176 / 0); } }
-
 .flow {
   fill: none; stroke: var(--color-violet-ink); stroke-width: 1.6; stroke-linecap: round;
   stroke-dasharray: 5 95; stroke-dashoffset: 100; animation: flow 3s linear infinite;
 }
-.flow-edge { stroke: var(--color-ink-1); stroke-dasharray: 3 97; }
-.flow-pace { stroke: var(--color-ink-2); stroke-width: 1.5; stroke-dasharray: 3 97; animation-duration: 7s; }
 @keyframes flow { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
 
-.ring-svg { fill: none; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: ring 2.4s ease-out infinite; }
 .ring-html { position: absolute; inset: -1px; border-radius: 9999px; border: 1px solid currentColor; animation: ring 2.8s ease-out infinite; }
 @keyframes ring { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
 
-.spin-dash { animation: dash 2.8s linear infinite; }
-@keyframes dash { to { stroke-dashoffset: -8; } }
-
-.edge-sweep {
-  position: absolute; top: 0; left: 0; height: 1px; width: 90px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, var(--color-violet-ink), transparent);
-  animation: sweep 3.2s linear infinite;
-}
 .save-sweep {
   position: absolute; inset: 0 auto 0 0; width: 70px; pointer-events: none;
   background: linear-gradient(90deg, transparent, rgb(255 255 255 / .35), transparent);
   animation: sweep 1.6s linear infinite;
 }
 @keyframes sweep { from { transform: translateX(-90px); } to { transform: translateX(520px); } }
-
-.travel {
-  position: absolute; top: 50%; margin-top: -2.5px; width: 5px; height: 5px; border-radius: 9999px;
-  background: var(--color-ink-1); box-shadow: 0 0 6px 1px var(--color-violet-ink);
-  animation: travel 3.2s linear infinite backwards;
-}
-@keyframes travel { 0% { left: 0; opacity: 0; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { left: calc(100% - 5px); opacity: 0; } }
-
-.today-ring { position: absolute; inset: -3px; border: 1px solid var(--color-violet-ink); pointer-events: none; animation: todayring 2.4s ease-out infinite; }
-@keyframes todayring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.3); } }
-
-.lapse { position: absolute; inset: 0; background: var(--color-bg); animation: lapse 2.8s ease-in-out infinite; }
-@keyframes lapse { 0%, 100% { opacity: 0; } 50% { opacity: .65; } }
 
 @media (prefers-reduced-motion: reduce) {
   .signal { display: none !important; }

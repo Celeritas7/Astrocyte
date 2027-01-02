@@ -27,8 +27,9 @@ const session = (exp) => JSON.stringify({ access_token: `${b64({ alg: 'HS256', t
 localStorage.setItem('astrocyte.auth', session(1));
 root = await show();
 assert.ok(document.querySelector('nav')); assert.ok(has('One small change today')); assert.ok(!has('Continue with Google'));
-// Signing out is on Mirror.
+// Signing out is on Mirror → Account.
 await act(async () => [...document.querySelectorAll('nav button')].find((b) => b.textContent === 'Mirror').click());
+await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Account')).click());
 await act(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Sign out').click(); await new Promise((ok) => setTimeout(ok, 3200)); });
 assert.equal(document.querySelector('h1').textContent, 'Sign in', 'signing out returns to the barrier, offline too');
 assert.equal(localStorage.getItem('astrocyte.auth'), null);
