@@ -4,6 +4,7 @@ import { HabitPlan, planDays, type Plan } from '../components/HabitPlan';
 import { ScreenOffDashboard } from '../components/ScreenOffDashboard';
 import { WeekBars } from '../components/WeekBars';
 import { Go, H2, List, Page, card, field, note, plain, second } from '../components/kit';
+import { groupName, setGroup } from '../lib/groups';
 
 export const planOf = (h: Habit): Plan => h.plan ?? { start: '', duration: 21, weekdaysOnly: h.office };
 const NONE: Entry = { status: '', early: '', note: '' };
@@ -55,7 +56,7 @@ export function HabitPage({ h, blocked, back, onBack, problem, day, update, onDa
 
       <H2>More</H2>
       <List>
-        <Go sub={plan.start ? `From ${plan.start}` : 'Not started'} onClick={() => onOpen('plan')}>{plan.duration}-day plan</Go>
+        <Go sub={!h.plan ? 'Ongoing, no end date' : plan.start ? `From ${plan.start}` : 'Not started'} onClick={() => onOpen('plan')}>{h.plan ? `${plan.duration}-day training` : 'Ongoing'}</Go>
         <Go side={recorded} onClick={() => onOpen('history')}>Earlier days</Go>
         <Go onClick={() => onOpen('sheet')}>Print this habit</Go>
         <Go sub={h.trigger || h.action ? [h.trigger, h.action].filter(Boolean).join(' · ') : 'Name, when, what you do'} onClick={() => onOpen('edit')}>Edit this habit</Go>
@@ -76,6 +77,8 @@ export function HabitPlanPage({ h, blocked, back, onBack, problem, update, onDay
           <div className="grid grid-cols-4 gap-2 [&>button]:!px-0 [&>button]:!text-center" role="group" aria-label="Plan length">{[7, 14, 21, 28].map((n) => <button type="button" key={n} disabled={blocked} aria-pressed={plan.duration === n} onClick={() => set({ duration: n })}>{n} days</button>)}</div>
           <label className="habit-check mt-2"><input type="checkbox" disabled={blocked} checked={plan.weekdaysOnly} onChange={(e) => set({ weekdaysOnly: e.target.checked })} />Weekdays only</label>
           {!plan.start && <button type="button" className="habit-primary" disabled={blocked} onClick={() => set({ start: today() })}>Start today</button>}
+          <p className="habit-muted mt-3">{h.plan ? 'Training: a set number of days, then you look back and decide.' : 'Ongoing: no end date. Pick a length above to make it a training.'}</p>
+          {h.plan && <button type="button" disabled={blocked} onClick={() => update((x) => { const { plan: _p, ...rest } = x; return rest; })}>Make it ongoing (no end)</button>}
         </section>
         <HabitPlan plan={plan} title={h.name} action={h.action} kind={h.kind} entries={h.entries} today={today()} onSelect={onDay} />
       </div>
@@ -94,13 +97,20 @@ export function HabitHistory({ h, back, onBack, onDay }: Common & { onDay: (day:
 }
 
 const FIELDS = [['name', 'Name'], ['trigger', 'When you do it'], ['action', 'What you do'], ['issue', 'What gets in the way'], ['suggestion', 'A tip to yourself'], ['alias', 'Name on printed pages']] as const;
-export function HabitEdit({ h, blocked, back, onBack, problem, update, onDelete }: Common & { update: Update; onDelete: () => void }) {
-  const fresh = isUnnamed(h);
+export function HabitEdit({ h, blocked, back, onBack, problem, update, onDelete, groups = [] }: Common & { update: Update; onDelete: () => void; groups?: string[][] }) {
+  const fresh = isUnnamed(h), current = h.group?.length ? groupName(h.group) : '';
   return (
     <Page title={fresh ? 'Name this habit' : 'Edit habit'} back={back} onBack={onBack} sub="Changes are saved as you type.">
       {problem}
       <div className="mt-4 flex flex-col gap-4">
         {FIELDS.map(([k, label]) => <label key={k} className={note}>{k === 'action' && h.kind === 'breaking' ? 'What you do instead' : label}<textarea disabled={blocked} maxLength={700} rows={k === 'name' || k === 'alias' ? 1 : 2} value={h[k]} onChange={(e) => { const v = e.target.value; update((x) => ({ ...x, [k]: v })); }} className={`${field} mt-1.5 py-3 text-ink-1`} /></label>)}
+        <label className={note}>Group
+          <select disabled={blocked} value={current} onChange={(e) => { const g = groups.find((x) => groupName(x) === e.target.value) ?? null; update((x) => setGroup(x, g)); }} className={`${field} mt-1.5 text-ink-1`}>
+            <option value="">No group</option>
+            {groups.map((g) => <option key={groupName(g)} value={groupName(g)}>{groupName(g)}</option>)}
+          </select>
+          {!groups.length && <span className="mt-1 block">Make groups under Habits › Groups.</span>}
+        </label>
         {h.kind === 'making' && <label className="flex min-h-11 items-center gap-3 text-[15px]"><input type="checkbox" disabled={blocked} checked={h.office} onChange={(e) => { const office = e.target.checked; update((x) => ({ ...x, office })); }} className="size-5 flex-none accent-violet" />This is turning my office screen off</label>}
       </div>
       <button type="button" disabled={blocked} onClick={onDelete} className={`${second} mt-8 self-start text-ink-2`}>Delete this habit</button>

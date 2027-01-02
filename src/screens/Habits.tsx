@@ -10,11 +10,14 @@ import { MonthSheet } from '../components/MonthSheet';
 import { WeekBars, weekDone } from '../components/WeekBars';
 import { Go, H2, List, Page, note, second } from '../components/kit';
 import { HabitEdit, HabitHistory, HabitPage, HabitPlanPage, planOf } from './HabitPage';
+import { Groups } from './Groups';
+import { GroupChips, useFilter } from '../components/GroupChips';
+import { JAN, addGroup, addJanuary, allGroups, groupName, hasJanuary, inFilter, isTraining, officeHabit } from '../lib/groups';
 import { NewHabit } from './NewHabit';
 import './habits.css';
 export { parseHabits, sheetMonth };
 
-type View = { v: 'habit'; id: string; day: string } | { v: 'plan' | 'history' | 'edit' | 'sheet'; id: string } | { v: 'new' | 'print' | 'backup' };
+type View = { v: 'habit'; id: string; day: string } | { v: 'plan' | 'history' | 'edit' | 'sheet'; id: string } | { v: 'new' | 'print' | 'backup' | 'groups' };
 
 /** The Habits tab. Its pages stack on top of the month; Back steps down one. */
 export function Habits({ onReview }: { onReview?: () => void } = {}) {
@@ -32,6 +35,16 @@ export function Habits({ onReview }: { onReview?: () => void } = {}) {
   useEffect(() => { window.scrollTo(0, 0); }, [key]);
 
   const now = today(), habits = inUse(data.habits), nameless = data.habits.filter((h) => isUnnamed(h) && !isBlank(h));
+  const [filter, pick] = useFilter(data), groups = allGroups(data), ungrouped = groups.length > 0 && habits.some((h) => !h.group?.length);
+  // Under group headings once there are groups; one plain list before that.
+  const shown = habits.filter((h) => inFilter(h, filter));
+  const sections = !groups.length ? [{ title: '', list: shown }] : [
+    ...groups.map((g) => ({ title: groupName(g), list: shown.filter((h) => h.group && groupName(h.group) === groupName(g)) })),
+    { title: 'No group', list: shown.filter((h) => !h.group?.length) },
+  ].filter((x) => x.list.length);
+  if (!sections.length) sections.push({ title: '', list: [] });
+  const office = officeHabit(data.habits);
+  const janText = `Adds “Japanese speaking” (ongoing) under ${groupName(JAN.study)}, and ${office?.group?.length ? 'leaves your office habit where it is' : office ? `puts your “${office.name}” under Office` : 'a 21-day “Monitor off before leaving” training under Office'}. No days are marked.`;
   const habit = top && 'id' in top ? data.habits.find((h) => h.id === top.id) : undefined;
   const update = (f: (h: Habit) => Habit) => setData((d) => ({ ...d, habits: d.habits.map((h) => (h.id === habit?.id ? f(h) : h)) }));
   const remove = () => {
@@ -53,11 +66,12 @@ export function Habits({ onReview }: { onReview?: () => void } = {}) {
     if (top.v === 'habit') return <HabitPage {...p} day={top.day} update={update} onDay={day} onOpen={(v) => open({ v, id: habit.id })} />;
     if (top.v === 'plan') return <HabitPlanPage {...p} update={update} onDay={day} />;
     if (top.v === 'history') return <HabitHistory {...p} onDay={day} />;
-    if (top.v === 'edit') return <HabitEdit {...p} update={update} onDelete={remove} />;
+    if (top.v === 'edit') return <HabitEdit {...p} update={update} onDelete={remove} groups={allGroups(data)} />;
     return <Page title="Print this habit" back={parent} onBack={back} sub="One sheet for this habit alone, blank or with what you recorded."><div className="habit-form"><HabitSheet habit={habit} plan={planOf(habit)} store={store} choice={choice} change={change} /></div></Page>;
   }
   if (top?.v === 'new') return <NewHabit store={store} onBack={back} />;
   if (top?.v === 'backup') return <Backup store={store} onBack={back} />;
+  if (top?.v === 'groups') return <Groups store={store} onBack={back} />;
   if (top?.v === 'print') {
     return (
       <Page title="Print a calendar" back="Habits" onBack={back} sub="One page for the month, to tick with a pen.">
@@ -72,21 +86,31 @@ export function Habits({ onReview }: { onReview?: () => void } = {}) {
       {problem}
       <HabitMonth store={store} onOpen={(id, day) => open({ v: 'habit', id, day })} />
       <H2 side={habits.length ? 'Last 7 days' : undefined}>Your habits</H2>
-      <List>
-        {habits.map((h) => (
-          <li key={h.id}>
-            <button type="button" onClick={() => open({ v: 'habit', id: h.id, day: now })} className="flex min-h-[72px] w-full items-center gap-4 rounded-none px-4 py-3 text-left text-base">
-              <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{h.name}<WeekBars h={h} now={now} /></span>
-              <span className="flex-none whitespace-nowrap text-[15px] text-ink-2">{isWeekly(h) ? (weekDone(h, now) ? 'done' : 'weekly') : `${weekDone(h, now)} of 7`} <span aria-hidden="true">›</span></span>
-            </button>
-          </li>
-        ))}
-        {nameless.map((h) => <Go key={h.id} sub="Open it to give it a name or delete it." onClick={() => open({ v: 'edit', id: h.id })}>No name yet</Go>)}
-        <li><button type="button" disabled={store.blocked} onClick={() => open({ v: 'new' })} className="min-h-[60px] w-full rounded-none px-4 text-left text-base text-violet-ink disabled:opacity-40">+ New habit, or pick an idea</button></li>
-      </List>
+      <GroupChips data={data} filter={filter} onPick={pick} ungrouped={ungrouped} />
+      {sections.map(({ title, list }, i) => (
+        <section key={title || 'all'} aria-label={title || 'Habits'}>
+          {title && <h3 className="mb-1.5 mt-4 text-[15px] font-semibold text-ink-2">{title}</h3>}
+          <List className={!title && filter !== null ? 'mt-2' : ''}>
+            {list.map((h) => (
+              <li key={h.id}>
+                <button type="button" onClick={() => open({ v: 'habit', id: h.id, day: now })} className="flex min-h-[72px] w-full items-center gap-4 rounded-none px-4 py-3 text-left text-base">
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{h.name}<span className="mt-0.5 flex flex-wrap gap-1.5 text-xs text-ink-2"><span className="rounded-full border border-line-2 px-2 py-0.5">{h.kind === 'breaking' ? 'Break' : 'Build'}</span><span className="rounded-full border border-line-2 px-2 py-0.5">{isTraining(h) ? `Training · ${planOf(h).duration} days` : 'Ongoing'}</span></span><WeekBars h={h} now={now} /></span>
+                  <span className="flex-none whitespace-nowrap text-[15px] text-ink-2">{isWeekly(h) ? (weekDone(h, now) ? 'done' : 'weekly') : `${weekDone(h, now)} of 7`} <span aria-hidden="true">›</span></span>
+                </button>
+              </li>
+            ))}
+            {i === sections.length - 1 && <>
+              {nameless.map((h) => <Go key={h.id} sub="Open it to give it a name or delete it." onClick={() => open({ v: 'edit', id: h.id })}>No name yet</Go>)}
+              <li><button type="button" disabled={store.blocked} onClick={() => open({ v: 'new' })} className="min-h-[60px] w-full rounded-none px-4 text-left text-base text-violet-ink disabled:opacity-40">+ New habit, or pick an idea</button></li>
+            </>}
+          </List>
+        </section>
+      ))}
       <H2>More</H2>
       <List>
-        <Go sub="Pick the habits, paper size and look" onClick={() => open({ v: 'print' })}>Print a calendar</Go>
+        <Go sub="Pick a group or habits, the days, paper size and look" onClick={() => open({ v: 'print' })}>Print a calendar</Go>
+        <Go sub={groups.length ? `${groups.length} group${groups.length === 1 ? '' : 's'}` : 'Study, Office, Fitness… your own names'} onClick={() => open({ v: 'groups' })}>Groups</Go>
+        {!hasJanuary(data.habits) && <li><button type="button" disabled={store.blocked} onClick={() => setData(addJanuary)} className="flex min-h-[60px] w-full flex-col justify-center rounded-none px-4 py-2.5 text-left text-base text-violet-ink disabled:opacity-40">Add my January setup<span className="block text-sm leading-[1.45] text-ink-2">{janText}</span></button></li>}
         {onReview && <Go sub="This month next to the one before" onClick={onReview}>Month review</Go>}
         <Go sub="Save a file, or bring habits in from one" onClick={() => open({ v: 'backup' })}>Backup and sync</Go>
       </List>
@@ -103,7 +127,7 @@ function Backup({ store, onBack }: { store: ReturnType<typeof useHabits>; onBack
     try {
       if (file.size > 5000000) throw Error('File is too large.');
       const got = parseHabits(JSON.parse(await file.text())), added = got.habits.filter((h) => !data.habits.some((x) => x.id === h.id));
-      setData((d) => ({ ...d, habits: [...d.habits, ...added], labels: got.labels }));
+      setData((d) => { const next = { ...d, habits: [...d.habits, ...added], labels: got.labels }; return got.groups?.length ? (got.groups.reduce(addGroup, next)) : next; });
       setMessage(`${added.length} habit${added.length === 1 ? '' : 's'} added. Habits you already had were not changed.`);
     } catch { setMessage('This file could not be read. No habits were changed.'); }
   };

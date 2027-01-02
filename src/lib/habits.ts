@@ -5,9 +5,15 @@ import type { Plan } from '../components/HabitPlan';
 /** One tap. `craving` for a breaking habit, `done` for a making habit. `at` is an ISO time. */
 export type HabitEvent = { id: string; at: string; kind: 'craving' | 'done'; outcome?: 'held' | 'gave'; note?: string };
 export type Entry = { status: string; early: string; note: string; events?: HabitEvent[] };
-export type Habit = { plan?: Plan; id: string; name: string; alias: string; kind: 'making' | 'breaking'; issue: string; trigger: string; action: string; suggestion: string; office: boolean; entries: Record<string, Entry> };
+/** `group` is a path such as ["Study", "Languages", "Japanese"]. Missing = no group. Independent of kind, office and plan. */
+export type Habit = { plan?: Plan; group?: string[]; id: string; name: string; alias: string; kind: 'making' | 'breaking'; issue: string; trigger: string; action: string; suggestion: string; office: boolean; entries: Record<string, Entry> };
 export type Privacy = { app: boolean; team: boolean; realName: boolean; details: boolean; notes: boolean };
-export type Data = { habits: Habit[]; privacy: Privacy; labels: { app: string; team: string } };
+/** `groups` holds the user's own group list, so a group can exist before any habit is in it. */
+export type Data = { habits: Habit[]; privacy: Privacy; labels: { app: string; team: string }; groups?: string[][] };
+/** A group path: 1 to 3 names, each 1 to 60 characters, without the › used to show them. */
+export const GROUP_DEPTH = 3;
+export const validGroup = (g: unknown): g is string[] => Array.isArray(g) && g.length >= 1 && g.length <= GROUP_DEPTH
+  && g.every((x) => typeof x === 'string' && x.trim() === x && x.length >= 1 && x.length <= 60 && !x.includes('›'));
 export const KEY = 'astrocyte.habits.v1';
 export const initial: Data = { labels: { app: 'Astrocyte', team: '' }, privacy: { app: false, team: false, realName: false, details: true, notes: false }, habits: [{
   id: 'starter', name: 'My first habit', alias: 'Routine A', kind: 'making', office: false,
@@ -27,12 +33,16 @@ export function parseHabits(value: unknown): Data {
     }
     const plan = h.plan;
     if (plan && (!/^\d{4}-\d{2}-\d{2}$/.test(plan.start) && plan.start !== '' || ![7,14,21,28].includes(plan.duration) || typeof plan.weekdaysOnly !== 'boolean')) throw Error('Invalid plan.');
+    if (h.group !== undefined && !validGroup(h.group)) throw Error('Invalid group.');
     return { ...h, office: h.office === true };
   });
   if (new Set(habits.map(h => h.id)).size !== habits.length) throw Error('Duplicate habit IDs.');
   const privacy = {...initial.privacy};
   for (const k of Object.keys(privacy) as (keyof Privacy)[]) if (typeof v.privacy?.[k] === 'boolean') privacy[k] = v.privacy[k];
-  return { habits, privacy, labels: { app: text(v.labels?.app) ? v.labels.app : initial.labels.app, team: text(v.labels?.team) ? v.labels.team : '' } };
+  const out: Data = { habits, privacy, labels: { app: text(v.labels?.app) ? v.labels.app : initial.labels.app, team: text(v.labels?.team) ? v.labels.team : '' } };
+  // Old files have no group list; they load exactly as before. A bad entry in the list is dropped, never the file.
+  if (Array.isArray(v.groups)) out.groups = v.groups.filter(validGroup).slice(0, 200);
+  return out;
 }
 export function dayKey(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 export const today = () => dayKey();

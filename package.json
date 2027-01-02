@@ -24,7 +24,8 @@
     "test:extras": "node tests/extras.mjs",
     "test:quick-log": "node tests/quick-log.dom.mjs",
     "test:sign-in": "node tests/sign-in.dom.mjs",
-    "test:sync": "node tests/sync.mjs"
+    "test:sync": "node tests/sync.mjs",
+    "test:groups": "node tests/groups.dom.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.107.0",

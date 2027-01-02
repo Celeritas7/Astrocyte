@@ -1,5 +1,6 @@
 // The month calendars, on screen and on paper: general habit ideas, what is shown, and how the days divide. Pure.
-import { addEvent, dayKey, editEvent, firstRecord, isUnnamed, markOf, newEvent, removeEvent, type Habit } from './habits';
+import { addEvent, dayKey, editEvent, firstRecord, isUnnamed, markOf, newEvent, removeEvent, type Habit, type Mark } from './habits';
+import { inFilter, readFilter, type Filter } from './groups';
 
 export interface Idea { id: string; text: string; /** One box per week instead of one per day. */ weekly?: boolean }
 /** Ids are saved, so keep them when the wording changes. */
@@ -60,7 +61,8 @@ export function paperOf(c: SheetChoice): Paper {
 }
 
 export const SHEET_KEY = 'astrocyte.sheet.v1';
-export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size; /** mm */ custom: [number, number]; weekends: Weekends }
+export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size; /** mm */ custom: [number, number]; weekends: Weekends;
+  /** Only this group's habits (null = all). With a group chosen, no ideas and no other habit is printed. */ group: Filter; /** Print what is recorded instead of empty boxes. */ marks: boolean }
 export function readChoice(x: unknown): SheetChoice {
   const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetChoice>;
   const list = (l: unknown) => (Array.isArray(l) ? l.filter((s): s is string => typeof s === 'string') : []);
@@ -68,7 +70,7 @@ export function readChoice(x: unknown): SheetChoice {
   const custom: [number, number] = Array.isArray(v.custom) && v.custom.length === 2 && v.custom.every(side) ? v.custom : [297, 210];
   return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows',
     theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: v.size === 'custom' ? 'custom' : SIZES.find((s) => s.id === v.size)?.id ?? 'a4',
-    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show' };
+    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show', group: readFilter(v.group), marks: v.marks === true };
 }
 /** A picked idea becomes a habit. A fixed id, so two devices make the same one. */
 export const ideaHabitId = (id: string) => `idea-${id}`;
@@ -130,14 +132,82 @@ export function monthCells(month: string): (number | null)[] {
 /** Ideas that are not habits yet. */
 export const ideasLeft = (habits: Habit[]) => IDEAS.filter((i) => !habits.some((h) => h.id === ideaHabitId(i.id)));
 
-export interface SheetRow { key: string; text: string; weekly: boolean; breaking: boolean }
-/** Habits first, then the chosen ideas that are not habits yet. Own names are printed only when asked for. */
+export interface SheetRow { key: string; text: string; weekly: boolean; breaking: boolean; /** The habit itself, for its marks. Ideas have none. */ habit?: Habit }
+/** Habits first, then the chosen ideas that are not habits yet. Own names are printed only when asked for. A chosen group prints its own habits and nothing else. */
 export function sheetRows(habits: Habit[], c: SheetChoice, realNames: boolean): SheetRow[] {
+  const group = c.group ?? null;
   return [
-    ...inUse(habits).filter((h) => !c.off.includes(h.id)).map((h) => ({ key: h.id, text: (realNames ? h.name : h.alias).trim() || 'Routine', weekly: isWeekly(h), breaking: h.kind === 'breaking' })),
-    ...ideasLeft(habits).filter((i) => c.ideas.includes(i.id)).map((i) => ({ key: i.id, text: i.text, weekly: !!i.weekly, breaking: false })),
+    ...inUse(habits).filter((h) => inFilter(h, group) && !c.off.includes(h.id)).map((h) => ({ key: h.id, text: (realNames ? h.name : h.alias).trim() || 'Routine', weekly: isWeekly(h), breaking: h.kind === 'breaking', habit: h })),
+    ...(group === null ? ideasLeft(habits).filter((i) => c.ideas.includes(i.id)).map((i) => ({ key: i.id, text: i.text, weekly: !!i.weekly, breaking: false })) : []),
   ];
 }
+
+/* ---------- Date ranges: a week, a month, 21 days or any span ---------- */
+export type RangeKind = 'week' | 'month' | 'days21' | 'custom';
+export interface RangeDay extends SheetDay { date: string }
+/** One printed sheet: a title and its days in order. */
+export interface Segment { title: string; days: RangeDay[]; /** The whole calendar month. */ month?: string }
+const at = (day: string) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+export const addDays = (day: string, n: number) => { const d = at(day); d.setDate(d.getDate() + n); return dayKey(d); };
+/** This Monday on a weekday, the next Monday at the weekend. */
+export const weekStart = (today: string) => { const w = at(today).getDay(); return addDays(today, w === 0 ? 1 : w === 6 ? 2 : 1 - w); };
+/** Last day of a range. Custom ranges are kept to a year. */
+export function rangeEnd(kind: RangeKind, from: string, to?: string): string {
+  if (kind === 'week') return addDays(from, 6);
+  if (kind === 'days21') return addDays(from, 20);
+  if (kind === 'month') { const [y, m] = from.split('-').map(Number); return dayKey(new Date(y, m, 0, 12)); }
+  const end = to && to >= from ? to : from, cap = addDays(from, 365);
+  return end > cap ? cap : end;
+}
+export function rangeDays(from: string, to: string): RangeDay[] {
+  const out: RangeDay[] = [];
+  for (let d = from; d <= to && out.length < 400; d = addDays(d, 1)) { const w = at(d).getDay(); out.push({ date: d, n: Number(d.slice(8)), letter: 'SMTWTFS'[w], monday: w === 1, weekend: w % 6 === 0 }); }
+  return out;
+}
+const fmt = (day: string, o: Intl.DateTimeFormatOptions) => at(day).toLocaleDateString('en-GB', o);
+export function spanTitle(from: string, to: string): string {
+  if (from.slice(0, 7) === to.slice(0, 7)) {
+    const whole = from.endsWith('-01') && to === rangeEnd('month', from);
+    return whole ? fmt(from, { month: 'long', year: 'numeric' }) : `${Number(from.slice(8))}–${Number(to.slice(8))} ${fmt(from, { month: 'long', year: 'numeric' })}`;
+  }
+  return `${fmt(from, { day: 'numeric', month: 'short', ...(from.slice(0, 4) !== to.slice(0, 4) ? { year: 'numeric' } : {}) })} – ${fmt(to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+}
+/** Up to 31 days fit one sheet. Longer ranges get one sheet per calendar month. */
+export function segments(from: string, to: string): Segment[] {
+  const days = rangeDays(from, to);
+  const parts = days.length <= 31 ? [days] : days.reduce<RangeDay[][]>((l, d) => { const last = l[l.length - 1]; if (last && last[0].date.slice(0, 7) === d.date.slice(0, 7)) last.push(d); else l.push([d]); return l; }, []);
+  return parts.map((p) => {
+    const a = p[0].date, b = p[p.length - 1].date, whole = a.endsWith('-01') && b === rangeEnd('month', a);
+    return { title: spanTitle(a, b), days: p, ...(whole ? { month: a.slice(0, 7) } : {}) };
+  });
+}
+/** Weekly boxes for any run of days: one per Monday-started week, a piece under 4 days joining the week next to it. */
+export function spansOf(days: SheetDay[]): number[] {
+  const out: number[] = [];
+  for (const d of days) if (d.monday || !out.length) out.push(1); else out[out.length - 1]++;
+  if (out.length > 1 && out[0] < 4) out.splice(0, 2, out[0] + out[1]);
+  const last = out.length - 1;
+  if (last > 0 && out[last] < 4) out.splice(last - 1, 2, out[last - 1] + out[last]);
+  return out;
+}
+/** The same boxes counted in weekdays only. */
+export function weekdaySpansOf(days: SheetDay[]): number[] {
+  let i = 0;
+  return spansOf(days).map((n) => days.slice(i, (i += n)).filter((d) => !d.weekend).length).filter((n) => n > 0);
+}
+/** Monday-first weeks of the range, 5 days wide without weekends. Days outside the range are null; empty weeks are left out. */
+export function rangeWeeks(days: RangeDay[], weekends: boolean): (RangeDay | null)[][] {
+  if (!days.length) return [];
+  const before = (at(days[0].date).getDay() + 6) % 7, cells: (RangeDay | null)[] = [...Array(before).fill(null), ...days];
+  while (cells.length % 7) cells.push(null);
+  return Array.from({ length: cells.length / 7 }, (_, w) => cells.slice(w * 7, w * 7 + (weekends ? 7 : 5))).filter((w) => w.some(Boolean));
+}
+/** How a recorded day is printed. Blank = nothing recorded. */
+export const SIGN: Record<Mark, string> = { done: '✓', part: '½', neutral: '–', lapse: '✗', missed: '✗', logged: '·', none: '' };
+export const SIGN_KEY = '✓ done · ½ partly · – rest or not today · ✗ missed or gave in · blank = not recorded';
+export const signOf = (h: Habit | undefined, day: string) => (h ? SIGN[markOf(h, day)] : '');
+/** A weekly box shows a tick when any day in it is done. */
+export const weekSign = (h: Habit | undefined, days: RangeDay[]) => (h && days.some((d) => ['done', 'part'].includes(markOf(h, d.date))) ? '✓' : '');
 
 export interface SheetDay { n: number; letter: string; monday: boolean; weekend: boolean }
 export function sheetDays(month: string): SheetDay[] {
