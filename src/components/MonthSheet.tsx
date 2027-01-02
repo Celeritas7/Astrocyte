@@ -82,7 +82,7 @@ function Seg<T extends string | boolean>({ label, value, items, pick }: { label:
 }
 
 /** Print a calendar: quick starts, three choices, and the sheet itself beside them (below on a phone). Nothing here has to be logged in the app. */
-export function MonthSheet({ store, choice, change, onGroups }: { store: HabitStore; choice: SheetChoice; change: (c: SheetChoice) => void; onGroups?: () => void }) {
+export function MonthSheet({ store, choice, change, folder = null }: { store: HabitStore; choice: SheetChoice; change: (c: SheetChoice) => void; folder?: Filter }) {
   const { data, setData } = store;
   const day = today();
   const [month, setMonth] = useState(() => sheetStart(day));
@@ -103,6 +103,13 @@ export function MonthSheet({ store, choice, change, onGroups }: { store: HabitSt
     const ro = new ResizeObserver(measure); ro.observe(el); return () => ro.disconnect();
   }, []);
   useBackLayer(open, () => setOpen(false));
+  // Opened from a folder: its paper habits are ticked; with none, every habit in it.
+  useEffect(() => {
+    const inside = inUse(data.habits).filter((h) => inFilter(h, folder)), paper = inside.filter((h) => h.track === 'paper');
+    change({ ...choice, pick: (paper.length ? paper : inside).map((h) => h.id) });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [setName, setSetName] = useState('');
   const start = range === 'month' ? `${month}-01` : from, end = rangeEnd(range, start, to), segs = segments(start, end);
   useEffect(() => {
     if (!open) return;
@@ -112,15 +119,15 @@ export function MonthSheet({ store, choice, change, onGroups }: { store: HabitSt
     return () => { document.title = old; window.removeEventListener('keydown', key); };
   }, [open, month, range, start, end]);
 
-  const groups = allGroups(data), group = liveFilter(data, choice.group), shown = { ...choice, group };
-  const every = inUse(data.habits), own = every.filter((h) => inFilter(h, group)), ideas = ideasLeft(data.habits), rows = sheetRows(data.habits, shown, data.privacy.realName);
+  const groups = allGroups(data), group = liveFilter(data, choice.group), shown = { ...choice, group, pick: choice.pick ?? [] };
+  const every = inUse(data.habits), picked = choice.pick ?? [], own = every.filter((h) => picked.includes(h.id)), ideas = ideasLeft(data.habits), rows = sheetRows(data.habits, shown, data.privacy.realName);
+  const byFolder = [...groups.map((g) => ({ title: groupName(g), list: every.filter((h) => h.group && groupName(h.group) === groupName(g)) })), { title: groups.length ? 'No folder' : '', list: every.filter((h) => !h.group?.length) }].filter((x) => x.list.length);
+  const setPick = (ids: string[]) => change({ ...choice, pick: ids });
   const size = paperOf(choice), two = size.two && range === 'month', weekends = choice.weekends !== 'hide';
   const fit = Math.min(1, (width - 20) / (size.wide * 3.78)), liveFit = Math.min(1, Math.max(0.2, (liveWidth || 360) - 24) / (size.wide * 3.78)), Sheet = choice.layout === 'calendar' ? CalendarPage : RowsPage;
   const flip = (l: string[], id: string) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]);
   const pages = two ? [...segs, ...segments(`${nextMonth(month)}-01`, rangeEnd('month', `${nextMonth(month)}-01`))] : segs;
   const date = (label: string, value: string, set: (v: string) => void) => <label>{label}<input type="date" value={value} onChange={(e) => { if (/^\d{4}-\d{2}-\d{2}$/.test(e.target.value)) set(e.target.value); }} /></label>;
-  const ungrouped = groups.length > 0 && every.some((h) => !h.group?.length);
-  const pickGroup = (g: Filter) => change({ ...choice, group: g });
   const stack = (zoom: number) => (
     <div className={`month-stack theme-${choice.theme}${size.scale < 0.8 ? ' small' : ''}${choice.weekends === 'light' ? ' weekends-light' : ''}${pages.length > 1 && !two ? ' many-pages' : ''}${choice.tall ? ' tall' : ''}`} style={{ '--fit': zoom, '--scale': size.scale, '--wide': size.wide, '--extra': `${size.extra}mm` } as CSSProperties}>
       {pages.map((seg) => <Sheet key={seg.days[0].date} seg={seg} rows={rows} notes={choice.notes} weekends={weekends} marks={choice.marks} />)}
@@ -130,11 +137,15 @@ export function MonthSheet({ store, choice, change, onGroups }: { store: HabitSt
 
   // Quick starts: the two January sheets, one tap each. Before the setup exists, one tap adds it.
   const jp = data.habits.find((h) => h.id === JAN.japanese), office = officeHabit(data.habits);
+  const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
   const quick = [
-    jp && { key: 'jp', title: jp.name, sub: `${monthName(sheetStart(day))} · month · A4 tall`, on: range === 'month' && !!group && groupName(group) === groupName(jp.group ?? []) && choice.tall,
-      go: () => { setRange('month'); setMonth(sheetStart(day)); change({ ...choice, group: jp.group?.length ? jp.group : null, off: choice.off.filter((x) => x !== jp.id), layout: 'calendar', tall: true, marks: false }); } },
-    office?.group?.length && { key: 'office', title: `${office.name}, 21 days`, sub: 'Weekdays · A4 tall', on: range === 'days21' && !!group && groupName(group) === groupName(office.group) && choice.tall,
-      go: () => { setRange('days21'); setFrom(weekStart(day)); change({ ...choice, group: office.group!, off: choice.off.filter((x) => x !== office.id), layout: 'calendar', tall: true, marks: false, weekends: 'hide' }); } },
+    ...choice.sets.map((st) => ({ key: `set-${st.name}`, title: st.name, sub: `${st.pick.length} habit${st.pick.length === 1 ? '' : 's'} · ${st.range === 'month' ? monthName(sheetStart(day)) : st.range === 'days21' ? '21 days' : 'a week'} · ${st.tall ? 'A4 tall' : 'A4 wide'}`,
+      on: same(picked, st.pick) && range === st.range && choice.tall === st.tall && choice.layout === st.layout,
+      go: () => { setRange(st.range); if (st.range === 'month') setMonth(sheetStart(day)); else setFrom(weekStart(day)); change({ ...choice, pick: st.pick, layout: st.layout, tall: st.tall }); } })),
+    jp && !choice.sets.some((st) => same(st.pick, [jp.id])) && { key: 'jp', title: jp.name, sub: `${monthName(sheetStart(day))} · month · A4 tall`, on: range === 'month' && same(picked, [jp.id]) && choice.tall,
+      go: () => { setRange('month'); setMonth(sheetStart(day)); change({ ...choice, pick: [jp.id], layout: 'calendar', tall: true, marks: false }); } },
+    office && !choice.sets.some((st) => same(st.pick, [office.id])) && { key: 'office', title: `${office.name}, 21 days`, sub: 'Weekdays · A4 tall', on: range === 'days21' && same(picked, [office.id]) && choice.tall,
+      go: () => { setRange('days21'); setFrom(weekStart(day)); change({ ...choice, pick: [office.id], layout: 'calendar', tall: true, marks: false, weekends: 'hide' }); } },
   ].filter(Boolean) as { key: string; title: string; sub: string; on: boolean; go: () => void }[];
 
   return (
@@ -144,16 +155,24 @@ export function MonthSheet({ store, choice, change, onGroups }: { store: HabitSt
           {quick.map((q) => <button type="button" key={q.key} aria-pressed={q.on} onClick={q.go}><b>{q.title}</b><span>{q.sub}</span></button>)}
           {!hasJanuary(data.habits) && <button type="button" disabled={store.blocked} onClick={() => setData(addJanuary)}><b>Add my January setup</b><span>Japanese speaking + office habit, no days marked</span></button>}
         </div></div>}
-        <Step n={1} title="What to print">
-          <div className="ps-chips" role="group" aria-label="Group">
-            <button type="button" aria-pressed={group === null} onClick={() => pickGroup(null)}>All habits</button>
-            {groups.map((g) => <button type="button" key={groupName(g)} aria-pressed={!!group && groupName(group) === groupName(g)} onClick={() => pickGroup(g)}>{groupName(g)}</button>)}
-            {ungrouped && <button type="button" aria-pressed={group?.length === 0} onClick={() => pickGroup([])}>No group</button>}
-            {onGroups && <button type="button" className="ps-add" onClick={onGroups}>{groups.length ? '+ Groups' : '+ Make a group'}</button>}
-          </div>
-          {own.length > 0 ? <fieldset className="ps-habits"><legend className="sr-only">Habits on the page</legend>
-            {own.map((h) => <label key={h.id}><input type="checkbox" checked={!choice.off.includes(h.id)} onChange={() => change({ ...choice, off: flip(choice.off, h.id) })} />{h.name}</label>)}
-          </fieldset> : <p className="ps-note">{group !== null ? 'No habits in this group yet.' : 'No habits yet.'}</p>}
+        <Step n={1} title="Tick what goes on the sheet">
+          {every.length > 0 && <div className="ps-chips" role="group" aria-label="Quick ticks">
+            {every.some((h) => h.track === 'paper') && <button type="button" onClick={() => setPick(every.filter((h) => h.track === 'paper').map((h) => h.id))}>Paper habits</button>}
+            <button type="button" onClick={() => setPick(every.map((h) => h.id))}>All</button>
+            <button type="button" onClick={() => setPick([])}>None</button>
+          </div>}
+          {byFolder.length ? <div className="ps-habits">{byFolder.map(({ title, list }) => (
+            <fieldset key={title || 'all'}>{title ? <legend>{title}</legend> : <legend className="sr-only">Habits</legend>}
+              {list.map((h) => <label key={h.id}><input type="checkbox" checked={picked.includes(h.id)} onChange={() => setPick(picked.includes(h.id) ? picked.filter((x) => x !== h.id) : [...picked, h.id])} />{h.name}{h.track === 'paper' && <small>paper</small>}</label>)}
+            </fieldset>
+          ))}</div> : <p className="ps-note">No habits yet.</p>}
+          {own.length > 0 && <form className="ps-save" onSubmit={(e) => { e.preventDefault(); const n = setName.trim().slice(0, 60); if (!n) return;
+            const st = { name: n, pick: picked, layout: choice.layout, tall: choice.tall, range: range === 'custom' ? 'month' as const : range };
+            change({ ...choice, sets: [...choice.sets.filter((x) => x.name !== n), st].slice(-20) }); setSetName(''); }}>
+            <input value={setName} maxLength={60} onChange={(e) => setSetName(e.target.value)} aria-label="Name for this set" placeholder="Name this set, e.g. Study sheet" />
+            <button type="submit" disabled={!setName.trim()}>Save as set</button>
+          </form>}
+          {choice.sets.length > 0 && <details className="ps-sets"><summary>Saved sets · {choice.sets.length}</summary>{choice.sets.map((st) => <div key={st.name}><span>{st.name}</span><button type="button" onClick={() => change({ ...choice, sets: choice.sets.filter((x) => x.name !== st.name) })}>Remove</button></div>)}</details>}
         </Step>
         <Step n={2} title="Which days">
           <Seg label="Days to print" value={range} items={RANGES} pick={setRange} />
@@ -169,7 +188,7 @@ export function MonthSheet({ store, choice, change, onGroups }: { store: HabitSt
           <details className="habit-form ps-more"><summary>More: paper size, colours, weekends, names</summary>
             <label className="habit-check month-privacy"><input type="checkbox" checked={data.privacy.realName} onChange={(e) => setData((d) => ({ ...d, privacy: { ...d.privacy, realName: e.target.checked } }))} /><span>Print the real names{!data.privacy.realName && own.length > 0 && <small className="block">Off: they are printed as {[...new Set(own.map((h) => `“${h.alias.trim() || 'Routine'}”`))].slice(0, 3).join(', ')}</small>}</span></label>
             <label className="habit-check"><input type="checkbox" checked={choice.notes} onChange={() => change({ ...choice, notes: !choice.notes })} />Add the {NOTES.length} mindset notes at the bottom</label>
-            {group === null && <details><summary>General ideas · {ideas.filter((i) => choice.ideas.includes(i.id)).length} of {ideas.length} on the page</summary>
+            {<details><summary>General ideas · {ideas.filter((i) => choice.ideas.includes(i.id)).length} of {ideas.length} on the page</summary>
               {ideas.map((i) => <label className="habit-check" key={i.id}><input type="checkbox" checked={choice.ideas.includes(i.id)} onChange={() => change({ ...choice, ideas: flip(choice.ideas, i.id) })} />{i.text}{i.weekly ? ' · weekly' : ''}</label>)}
             </details>}
             <Look key={String(open)} choice={choice} change={change} />
@@ -177,12 +196,12 @@ export function MonthSheet({ store, choice, change, onGroups }: { store: HabitSt
         </Step>
       </div>
       <div className="ps-sheet">
-        <div className="ps-live" ref={live} aria-label="The sheet as it will print">{rows.length ? stack(liveFit) : <p className="ps-note">Choose at least one habit to see the sheet.</p>}</div>
+        <div className="ps-live" ref={live} aria-label="The sheet as it will print">{rows.length ? stack(liveFit) : <p className="ps-note">Tick at least one habit to see the sheet.</p>}</div>
         <div className="ps-actions">
-          <button type="button" className="ps-print" disabled={!rows.length} onClick={printNow}>{rows.length ? `Print or save as PDF · ${rows.length} ${rows.length === 1 ? 'habit' : 'habits'}` : 'Choose at least one'}</button>
+          <button type="button" className="ps-print" disabled={!rows.length} onClick={printNow}>{rows.length ? `Make sheet · ${rows.length} ${rows.length === 1 ? 'row' : 'rows'}` : 'Choose at least one'}</button>
           <button type="button" disabled={!rows.length} onClick={() => setOpen(true)}>Full-size preview</button>
         </div>
-        <p className="ps-note">{pages.length > 1 && !two ? `${pages.length} pages, one per month. ` : ''}In the print dialog choose {size.paper}, 100%, headers and footers off. To keep a file, choose “Save as PDF” as the printer.</p>
+        <p className="ps-note">{pages.length > 1 && !two ? `${pages.length} pages, one per month. ` : ''}In the print dialog choose {size.paper}, 100%, headers and footers off. Make sheet opens the print dialog; to keep a file, choose “Save as PDF” as the printer.</p>
       </div>
       {open && createPortal(
         <div className="habit-print-overlay month-overlay" role="dialog" aria-modal="true" aria-label="Calendar preview">

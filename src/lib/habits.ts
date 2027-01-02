@@ -3,15 +3,19 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Plan } from '../components/HabitPlan';
 
 /** One tap. `craving` for a breaking habit, `done` for a making habit. `at` is an ISO time. */
-export type HabitEvent = { id: string; at: string; kind: 'craving' | 'done'; outcome?: 'held' | 'gave'; note?: string };
+export type HabitEvent = { id: string; at: string; kind: 'craving' | 'done'; outcome?: 'held' | 'gave'; note?: string; /** Who ticked it when it wasn't a tap here, e.g. "Japanese app". */ by?: string };
 export type Entry = { status: string; early: string; note: string; events?: HabitEvent[] };
 /** `group` is a path such as ["Study", "Languages", "Japanese"]. Missing = no group. Independent of kind, office and plan. */
-export type Habit = { plan?: Plan; group?: string[]; id: string; name: string; alias: string; kind: 'making' | 'breaking'; issue: string; trigger: string; action: string; suggestion: string; office: boolean; entries: Record<string, Entry> };
+/** The practice prompt a habit opens: plain text, for one AI tool. Kept here until Akatsuki shares each app's prompts. */
+export type Prompt = { text: string; tool: 'chatgpt' | 'claude' | 'gemini' | 'meta' | 'other'; url?: string };
+/** A done note from another app through Akatsuki ticks the day. `app` is the sender; `source`, when set, must match the note's source. */
+export type AutoTick = { app: string; source?: string };
+export type Habit = { plan?: Plan; group?: string[]; /** Phone = ticked in the app (default); paper = ticked on the printout. */ track?: 'phone' | 'paper'; prompt?: Prompt; auto?: AutoTick; id: string; name: string; alias: string; kind: 'making' | 'breaking'; issue: string; trigger: string; action: string; suggestion: string; office: boolean; entries: Record<string, Entry> };
 export type Privacy = { app: boolean; team: boolean; realName: boolean; details: boolean; notes: boolean };
 /** `groups` holds the user's own group list, so a group can exist before any habit is in it. */
 export type Data = { habits: Habit[]; privacy: Privacy; labels: { app: string; team: string }; groups?: string[][] };
-/** A group path: 1 to 3 names, each 1 to 60 characters, without the › used to show them. */
-export const GROUP_DEPTH = 3;
+/** A group (folder) path: 1 to 4 names, each 1 to 60 characters, without the › used to show them. */
+export const GROUP_DEPTH = 4;
 export const validGroup = (g: unknown): g is string[] => Array.isArray(g) && g.length >= 1 && g.length <= GROUP_DEPTH
   && g.every((x) => typeof x === 'string' && x.trim() === x && x.length >= 1 && x.length <= 60 && !x.includes('›'));
 export const KEY = 'astrocyte.habits.v1';
@@ -21,7 +25,10 @@ export const initial: Data = { labels: { app: 'Astrocyte', team: '' }, privacy: 
 }] };
 const text = (x: unknown): x is string => typeof x === 'string' && x.length <= 2000;
 const validEvent = (e: HabitEvent) => !!e && text(e.id) && text(e.at) && !Number.isNaN(Date.parse(e.at)) && ['craving','done'].includes(e.kind)
-  && (e.outcome === undefined || ['held','gave'].includes(e.outcome)) && (e.note === undefined || text(e.note));
+  && (e.outcome === undefined || ['held','gave'].includes(e.outcome)) && (e.note === undefined || text(e.note)) && (e.by === undefined || (text(e.by) && e.by.length <= 60));
+const TOOLS = ['chatgpt', 'claude', 'gemini', 'meta', 'other'];
+const validPrompt = (p: Prompt) => !!p && typeof p === 'object' && typeof p.text === 'string' && p.text.length <= 8000 && TOOLS.includes(p.tool) && (p.url === undefined || (text(p.url) && /^https:\/\//.test(p.url)));
+const validAuto = (a: AutoTick) => !!a && typeof a === 'object' && /^[a-z][a-z0-9_-]{0,39}$/.test(a.app) && (a.source === undefined || (text(a.source) && a.source.length <= 100));
 export function parseHabits(value: unknown): Data {
   const v = value as Data;
   if (!v || !Array.isArray(v.habits) || !v.habits.length || v.habits.length > 500) throw Error('Invalid habit file.');
@@ -34,6 +41,9 @@ export function parseHabits(value: unknown): Data {
     const plan = h.plan;
     if (plan && (!/^\d{4}-\d{2}-\d{2}$/.test(plan.start) && plan.start !== '' || ![7,14,21,28].includes(plan.duration) || typeof plan.weekdaysOnly !== 'boolean')) throw Error('Invalid plan.');
     if (h.group !== undefined && !validGroup(h.group)) throw Error('Invalid group.');
+    if (h.track !== undefined && !['phone','paper'].includes(h.track)) throw Error('Invalid track.');
+    if (h.prompt !== undefined && !validPrompt(h.prompt)) throw Error('Invalid prompt.');
+    if (h.auto !== undefined && !validAuto(h.auto)) throw Error('Invalid auto tick.');
     return { ...h, office: h.office === true };
   });
   if (new Set(habits.map(h => h.id)).size !== habits.length) throw Error('Duplicate habit IDs.');
