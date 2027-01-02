@@ -17,7 +17,7 @@ const has = (t) => document.body.textContent.includes(t);
 let root = await show();
 assert.equal(document.querySelector('h1').textContent, 'Sign in');
 assert.ok(has('Continue with Google') && has('Email me a sign-in link'));
-assert.equal(document.querySelector('nav'), null, 'no tabs behind the barrier'); assert.ok(!has('One tap'));
+assert.equal(document.querySelector('nav'), null, 'no tabs behind the barrier'); assert.ok(!has('One small change today'));
 assert.equal(calls, 0, 'nothing is requested before signing in');
 await act(() => root.unmount());
 
@@ -26,7 +26,9 @@ const session = (exp) => JSON.stringify({ access_token: `${b64({ alg: 'HS256', t
 // Offline with an expired token and no saved stays: still in, not locked out of the habits.
 localStorage.setItem('astrocyte.auth', session(1));
 root = await show();
-assert.ok(document.querySelector('nav')); assert.ok(has('One tap')); assert.ok(!has('Continue with Google'));
+assert.ok(document.querySelector('nav')); assert.ok(has('One small change today')); assert.ok(!has('Continue with Google'));
+// Signing out is on Mirror.
+await act(async () => [...document.querySelectorAll('nav button')].find((b) => b.textContent === 'Mirror').click());
 await act(async () => { [...document.querySelectorAll('button')].find((b) => b.textContent === 'Sign out').click(); await new Promise((ok) => setTimeout(ok, 3200)); });
 assert.equal(document.querySelector('h1').textContent, 'Sign in', 'signing out returns to the barrier, offline too');
 assert.equal(localStorage.getItem('astrocyte.auth'), null);

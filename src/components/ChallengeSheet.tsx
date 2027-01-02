@@ -27,9 +27,9 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Pick<Flag, '
 
   return (
     <div role="dialog" aria-modal="true" aria-label={flag.live ? 'Mark this flag wrong' : 'Challenge this flag'} onClick={draft ? undefined : onClose}
-      className="fixed inset-0 z-50 flex flex-col justify-end bg-bg/80">
+      className="fixed inset-0 z-50 flex flex-col justify-end bg-ink-1/50">
       <div ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()}
-        className="mx-auto w-full max-w-[480px] border-t border-line-2 bg-panel px-5 pt-[18px] outline-none pb-[max(env(safe-area-inset-bottom),28px)]">
+        className="mx-auto w-full max-w-[480px] rounded-t-[20px] bg-bg px-5 pt-[18px] outline-none pb-[max(env(safe-area-inset-bottom),28px)]">
         <div className="label flex justify-between gap-3">
           <span className="text-amber">{flag.live ? `Wrong · ${flag.dim}` : `Challenge · ${flag.dim} #${flag.id}`}</span>
           <span className="text-ink-3">{flag.live ? 'Kept in the record' : 'Kept on record either way'}</span>
@@ -48,7 +48,7 @@ export function ChallengeSheet({ flag, onClose, onSubmit }: { flag: Pick<Flag, '
               ))}
             </div>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="In your words — optional"
-              className="mt-3 w-full resize-none border-b border-line-2 bg-transparent px-3.5 py-3 text-sm text-ink-1 placeholder:text-ink-3 focus:border-violet focus:outline-none" />
+              className="mt-3 w-full resize-none border border-line-2 bg-panel px-3.5 py-3 text-base text-ink-1 placeholder:text-ink-3 focus:border-violet focus:outline-none" />
             <div className="mt-4 flex gap-2.5">
               <button type="button" disabled={!flag.live && !ground && !text.trim()} onClick={submit}
                 className="h-12 flex-1 bg-amber text-sm font-semibold text-bg disabled:opacity-40">{flag.live ? 'Save as wrong' : 'Submit challenge'}</button>

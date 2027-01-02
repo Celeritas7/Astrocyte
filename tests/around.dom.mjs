@@ -5,7 +5,7 @@ import { build } from 'esbuild';
 const dom = new JSDOM('<div id="root"></div>', { url: 'https://example.test', pretendToBeVisual: true });
 for (const k of ['window', 'document', 'localStorage', 'HTMLElement', 'Event']) globalThis[k] = dom.window[k];
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-await build({ stdin: { contents: `export * from './src/lib/around'; export { AroundYou } from './src/screens/AroundYou'; export { AroundSoon } from './src/components/AroundSoon'; export { aroundPrompt, readPrompts } from './src/lib/prompts'; export { readBudget } from './src/lib/budget'; export { today } from './src/lib/habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.around-test.mjs', bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty' } });
+await build({ stdin: { contents: `export * from './src/lib/around'; export { Explore } from './src/screens/Explore'; export { Interests } from './src/screens/Interests'; export { ComingUp } from './src/components/ComingUp'; export { aroundPrompt, readPrompts } from './src/lib/prompts'; export { readBudget } from './src/lib/budget'; export { today } from './src/lib/habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.around-test.mjs', bundle: true, format: 'esm', platform: 'node', packages: 'external', jsx: 'automatic', define: { 'import.meta.env': '{}' }, loader: { '.css': 'empty' } });
 const M = await import('./.around-test.mjs'); await unlink('tests/.around-test.mjs');
 const React = await import('react'); const { act } = React; const { createRoot } = await import('react-dom/client');
 const test = async (name, fn) => { await fn(); console.log('PASS:', name); };
@@ -41,20 +41,21 @@ await test('the prompt asks for that list, and carries the latest answers', () =
 const $ = (s) => document.querySelector(s), button = (t) => [...document.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent).startsWith(t));
 const click = (t) => act(async () => { button(t).click(); });
 const type = (el, v) => act(() => { Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, v); el.dispatchEvent(new dom.window.Event('input', { bubbles: true })); });
-let root; const mount = async (userId = 'u1', C = M.AroundYou) => { if (root) await act(() => root.unmount()); root = createRoot($('#root')); await act(() => root.render(React.createElement(C, { userId, onBack() {}, onPrompts() {}, onOpen() {} }))); };
+let pasted = 0, root; const mount = async (userId = 'u1', C = M.Explore) => { if (root) await act(() => root.unmount()); root = createRoot($('#root')); await act(() => root.render(React.createElement(C, { userId, onBack() {}, onPrompts() {}, onOpen() {}, onBudget() {}, onTried() {}, onInterests() {}, onPasted() { pasted++; } }))); };
+const tags = () => [...document.querySelectorAll('span')].filter((s) => s.textContent === 'New').length;
 const list = () => M.readAround().list, now = M.today(), plus = (n) => new Date(Date.parse(`${now}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
 
 await test('paste, look, choose, add; a second paste adds nothing twice', async () => {
   const answer = `Course | ${plus(20)} | - | ${plus(3)} | Hall | - | https://example.org/c\nFair | ${plus(5)} | - | - | Park | Free | -`;
-  await mount(); await click('Paste an answer'); await type($('textarea'), 'no list here'); await click('Read it'); assert.match($('[role=status]').textContent, /No list found/);
+  await mount('u1', M.Interests); await click('Search by hand now'); await click('2. Paste answer'); await type($('textarea'), 'no list here'); await click('Read it'); assert.match(document.body.textContent, /No list found/);
   await type($('textarea'), answer); await click('Read it'); assert.equal(list().length, 0, 'nothing is added before the second tap');
   await act(async () => document.querySelectorAll('input[type=checkbox]')[1].click()); await click('Add 1'); assert.deepEqual(list().map((i) => i.title), ['Course']);
-  await click('Paste an answer'); await type($('textarea'), answer); await click('Read it'); await click('Add 1'); assert.deepEqual(list().map((i) => i.title), ['Course', 'Fair']);
+  await mount('u1', M.Interests); await click('Search by hand now'); await click('2. Paste answer'); await type($('textarea'), answer); await click('Read it'); await click('Add 1'); assert.deepEqual(list().map((i) => i.title), ['Course', 'Fair']); assert.equal(pasted, 2); await mount();
   const a = $('a'); assert.equal(a.href, 'https://example.org/c'); assert.match(a.rel, /noopener/);
 });
 await test('Today shows a near deadline until Applied', async () => {
-  await mount('u1', M.AroundSoon); assert.match(document.body.textContent, /Apply within 3 days · Course/);
-  await mount(); await click('Applied'); assert.equal(list()[0].say, 'going'); await mount('u1', M.AroundSoon); assert.equal($('#root').textContent, '');
+  await mount('u1', M.ComingUp); assert.match(document.body.textContent, /CourseApply by \w+, 3 days left/);
+  await mount(); await click('Applied'); assert.equal(list()[0].say, 'going'); await mount('u1', M.ComingUp); assert.equal($('#root').textContent, '');
 });
 await test('I went counts once in the budget, with Undo; editing keeps the answers', async () => {
   const day = plus(-1); M.changeAround((l) => [...l, { id: 'x', added: day, title: 'Old fair', date: day, say: 'going' }], 'u1', now);
@@ -71,13 +72,13 @@ await test('add by hand, remove with a second tap, old things are dropped', asyn
 });
 await test('finds from Akatsuki: counted on Today, marked new on the first visit only', async () => {
   const before = list(); M.changeAround(() => [{ id: 'akatsuki|1', added: now, title: 'Kites', date: plus(20) }, { id: 'own', added: now, title: 'Mine', date: plus(21) }], 'u1', now);
-  await mount('u1', M.AroundSoon); assert.match(document.body.textContent, /1 new · Around you, from Akatsuki/); assert.equal($('button').getAttribute('aria-label'), 'Around you: 1 new');
-  await mount('u2'); await mount('u1', M.AroundSoon); assert.match(document.body.textContent, /1 new/, 'another account does not clear it');
-  await mount(); assert.equal(document.body.textContent.match(/From Akatsuki/g).length, 1); assert.match(document.body.textContent, /New · From Akatsuki/);
-  await click('Going'); assert.match(document.body.textContent, /New · From Akatsuki/, 'still marked during this visit');
-  await mount(); assert.doesNotMatch(document.body.textContent, /New · /); await mount('u1', M.AroundSoon); assert.equal($('#root').textContent, ''); M.changeAround(() => before, 'u1', now);
+  await mount('u1', M.ComingUp); assert.match(document.body.textContent, /1 new found for you/); 
+  await mount('u2'); await mount('u1', M.ComingUp); assert.match(document.body.textContent, /1 new/, 'another account does not clear it');
+  await mount(); assert.equal(tags(), 1); assert.match(document.body.textContent, /new every Friday/);
+  await click('Going'); assert.equal(tags(), 1, 'still marked during this visit');
+  await mount(); assert.equal(tags(), 0); await mount('u1', M.ComingUp); assert.equal($('#root').textContent, ''); M.changeAround(() => before, 'u1', now);
 });
 await test('another account sees nothing', async () => {
-  await mount('u2'); assert.match(document.body.textContent, /different account/); assert.doesNotMatch(document.body.textContent, /Course|Fair/); await mount('u2', M.AroundSoon); assert.equal($('#root').textContent, '');
+  await mount('u2'); assert.match(document.body.textContent, /different account/); assert.doesNotMatch(document.body.textContent, /Course|Fair/); await mount('u2', M.ComingUp); assert.equal($('#root').textContent, '');
 });
 await act(() => root.unmount());

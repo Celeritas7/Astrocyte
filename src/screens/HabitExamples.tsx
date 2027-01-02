@@ -29,10 +29,10 @@ export function HabitExamples() {
 
   return (
     <Screen>
-      <ScreenHeader title="Habits" right={<span className="label text-[#6E6E7E]">2 active</span>} />
-      <p className="mt-2.5 text-xs leading-[1.5] text-[#6E6E7E] text-pretty">The trigger is daily. The activity isn't. A rest day is a check-in, not a gap.</p>
+      <ScreenHeader title="Habits" right={<span className="label text-[var(--color-ink-3)]">2 active</span>} />
+      <p className="mt-2.5 text-xs leading-[1.5] text-[var(--color-ink-3)] text-pretty">The trigger is daily. The activity isn't. A rest day is a check-in, not a gap.</p>
 
-      <section className="mt-[18px] border border-line-2 bg-panel px-4 py-3.5">
+      <section className="mt-[18px] rounded-card border border-line-2 bg-panel px-4 py-3.5">
         <div className="label flex justify-between">
           <span className="text-violet-ink">Making ↑</span>
           <span className="text-ink-2">Day {run} · {counts.missed === 0 ? 'unbroken' : `${counts.missed} gap${counts.missed > 1 ? 's' : ''}`}</span>
@@ -51,7 +51,7 @@ export function HabitExamples() {
             const s = stateOf(n);
             const look = s === 'full' ? 'border-violet bg-violet text-bg'
               : s === 'partial' ? 'partial border-violet text-ink-1'
-              : s === 'rest' ? 'border-ink-4 bg-[#15151C] text-ink-2'
+              : s === 'rest' ? 'border-ink-4 bg-[var(--color-panel)] text-ink-2'
               : s === 'missed' ? 'border-ink-4 text-amber'
               : n < m.since ? 'border-transparent text-ink-4' : 'border-line text-ink-4';
             const mark = s === 'partial' ? '½' : s === 'rest' ? 'rest' : s === 'missed' ? '×' : '';
@@ -74,7 +74,7 @@ export function HabitExamples() {
         </div>
       </section>
 
-      <section className="mt-3 border border-line-2 bg-panel px-4 py-3.5">
+      <section className="mt-3 rounded-card border border-line-2 bg-panel px-4 py-3.5">
         <div className="label flex justify-between">
           <span className="text-violet-ink">Breaking ↓</span>
           <span className="text-ink-2">Day {breaking.today - breaking.since + 1} · {breaking.lapses.length} lapses</span>

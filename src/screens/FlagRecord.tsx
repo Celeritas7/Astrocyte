@@ -27,7 +27,7 @@ export function FlagRecord({ list, onBack, onRight, onWrong, onUndo }: {
   const t = tally(list), answered = t.right + t.wrong;
   return (
     <Screen className="pb-8">
-      <button type="button" onClick={onBack} className="-ml-1 flex min-h-11 items-center self-start px-1 font-mono text-xs text-ink-2">‹ Back</button>
+      <button type="button" onClick={onBack} className="-ml-1 -mt-2 min-h-11 min-w-11 self-start px-1 text-left text-base text-ink-2">‹ Back</button>
       <div className="mt-2 flex items-center justify-between gap-3"><h1 className="text-[22px] font-medium leading-tight">Flag record</h1><OwnTag>Your answers</OwnTag></div>
       <p className="mt-2.5 text-[13px] leading-[1.45] text-ink-2">
         {answered ? `${t.right} of ${answered} answered ${answered === 1 ? 'flag was' : 'flags were'} right.` : list.length ? 'No flag answered yet.' : 'No flag yet. Each one is added here on the day it first shows.'}{t.open ? ` ${t.open} open.` : ''}
@@ -36,7 +36,7 @@ export function FlagRecord({ list, onBack, onRight, onWrong, onUndo }: {
 
       <ul className="mt-5 flex flex-col gap-3">
         {list.map((f) => (
-          <li key={f.id} className={`border border-line-2 bg-panel px-4 pt-3.5 ${f.said ? 'pb-1.5' : 'pb-3.5'}`}>
+          <li key={f.id} className={`rounded-card border border-line-2 bg-panel px-4 pt-3.5 ${f.said ? 'pb-1.5' : 'pb-3.5'}`}>
             <div className="label flex justify-between gap-3 text-ink-3"><span>{f.dim} · {date(f.first)}{f.last !== f.first ? ` – ${date(f.last)}` : ''}</span><span>{f.confidence.toFixed(2)}</span></div>
             <p className="mt-2.5 text-[15px] font-medium leading-[1.4] text-pretty">{f.claim}</p>
             {f.summary && <p className="mt-1 text-[13px] leading-[1.45] text-ink-2">{f.summary}</p>}

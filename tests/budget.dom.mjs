@@ -82,7 +82,7 @@ await test('set a number, log with a note, undo, correct, remove; kept after a r
 });
 await test('"Spend unit" in Log counts, and undo there takes it back', async () => {
   await show(M.Log); for (const b of ['Decision', 'Unfamiliar', 'Spend unit', 'Save']) await click(b); assert.equal(saved().filter((x) => x.at).length, 1);
-  await click('undo'); assert.equal(saved().filter((x) => x.at).length, 0);
+  await click('Undo'); assert.equal(saved().filter((x) => x.at).length, 0);
   for (const b of ['Decision', 'Familiar', 'No', 'Save']) await click(b); assert.equal(saved().filter((x) => x.at).length, 0);
 });
 await test('a budget synced with another account is not shown', async () => {

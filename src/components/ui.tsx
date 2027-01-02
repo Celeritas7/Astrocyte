@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Outcome, TrackRecord } from '../types';
+import type { Outcome } from '../types';
 import { THRESHOLD } from '../lib/chart';
 
 export function Screen({ children, wide = false, className = '' }: { children: ReactNode; wide?: boolean; className?: string }) {
@@ -30,12 +30,12 @@ export function Wordmark() {
 
 /** Marks screens whose numbers come from data/mock.ts. */
 export function SampleTag() {
-  return <span className="label inline-block whitespace-nowrap border border-amber/60 px-1.5 py-1 text-[10px] text-ink-2">Sample data</span>;
+  return <span className="label inline-block whitespace-nowrap rounded-full border border-amber/60 px-2.5 py-1 text-xs text-ink-2">Sample data</span>;
 }
 
 /** Marks a reading computed from the user's own data on an otherwise sample screen. */
 export function OwnTag({ children = 'Your stays' }: { children?: ReactNode }) {
-  return <span className="label inline-block whitespace-nowrap border border-violet px-1.5 py-1 text-[10px] text-violet-ink">{children}</span>;
+  return <span className="label inline-block whitespace-nowrap rounded-full bg-violet-soft px-2.5 py-1 text-xs text-violet-ink">{children}</span>;
 }
 
 export function ScreenHeader({ title, right, sample = false }: { title: string; right?: ReactNode; sample?: boolean }) {
@@ -47,25 +47,6 @@ export function ScreenHeader({ title, right, sample = false }: { title: string; 
       </div>
       {right ?? <Wordmark />}
     </div>
-  );
-}
-
-/** The instrument's own accuracy. Shown on Today, always. */
-export function RecordStrip({ r, onOpen }: { r: TrackRecord; /** Only the user's own record can be opened. */ onOpen?: () => void }) {
-  const acc = r.right + r.wrong ? (r.right / (r.right + r.wrong)).toFixed(2) : '—';
-  const Box = onOpen ? 'button' : 'div';
-  return (
-    <Box {...(onOpen ? { type: 'button' as const, onClick: onOpen, 'aria-label': `Flag record: ${r.flags} flags, ${r.right} right, ${r.wrong} wrong, ${r.open} open` } : {})}
-      className="-mx-5 mt-4 flex min-h-11 flex-col justify-center border-y border-line px-5">
-      <div className="label flex items-baseline gap-3 whitespace-nowrap py-2.5 tracking-[.04em]">
-        <span className="text-ink-3">Record</span>
-        <span className="text-ink-2">{r.flags} flag{r.flags === 1 ? '' : 's'}</span>
-        <span className="text-violet-ink">{r.right} right</span>
-        <span className="text-amber">{r.wrong} wrong</span>
-        <span className="text-ink-3">{r.open} open</span>
-        <span className="ml-auto text-ink-1" title="right ÷ (right + wrong)">{acc}{onOpen && <span aria-hidden="true" className="text-ink-3"> ›</span>}</span>
-      </div>
-    </Box>
   );
 }
 

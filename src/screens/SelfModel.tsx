@@ -57,7 +57,7 @@ function Row({ t, scrub, onScrub }: { t: Trajectory; scrub: number | null; onScr
   );
 }
 
-export function SelfModel({ thin, f1 }: { thin: boolean; f1: Trajectory | null }) {
+export function SelfModel({ thin, f1, onBack }: { thin: boolean; f1: Trajectory | null; onBack: () => void }) {
   const sample = thin ? thinTrajectories : trajectories;
   const set = f1 ? [f1, ...sample.slice(1)] : sample;
   const [scrub, setScrub] = useState<number | null>(null);
@@ -66,10 +66,11 @@ export function SelfModel({ thin, f1 }: { thin: boolean; f1: Trajectory | null }
     : `F1 −${Math.round((1 - scrub) * (set[0].points.length - 1))}D · F4 −${Math.round((1 - scrub) * 17)}MO`;
 
   return (
-    <Screen wide>
+    <Screen wide className="pb-8">
+      <button type="button" onClick={onBack} className="-ml-1 -mt-2 mb-1 min-h-11 self-start px-1 text-base text-ink-2">‹ Mirror</button>
       <div className="flex items-baseline justify-between gap-4">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2">
-          <h1 className="whitespace-nowrap text-[22px] font-medium leading-none md:text-2xl">Self-model</h1>
+          <h1 className="whitespace-nowrap text-[28px] font-semibold leading-none">Self-model</h1>
           <SampleTag />
         </div>
         <span className="label whitespace-nowrap text-ink-3">{label}</span>

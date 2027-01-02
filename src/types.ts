@@ -1,31 +1,9 @@
 export type Dim = 'F1' | 'F2' | 'F3' | 'F4' | 'F5';
 export type Outcome = 'right' | 'wrong' | 'open';
-export type Scenario = 'flag' | 'question' | 'quiet';
-export type Tab = 'today' | 'self' | 'habits' | 'log' | 'budget';
+export type Tab = 'today' | 'habits' | 'explore' | 'mirror';
 export type DayState = 'full' | 'partial' | 'rest' | 'missed';
 
 export interface TrackRecord { flags: number; right: number; wrong: number; open: number }
-
-export interface Question {
-  dim: Dim;
-  text: string;
-  why: string;
-  options: { id: string; label: string; result: string; muted?: boolean }[];
-}
-
-export interface TodayData {
-  date: string;
-  record: TrackRecord;
-  novelty: number;
-  median: number;
-  note: string;
-  sources: string;
-  strengths: number[];
-  history?: number[];
-  flagId?: number;
-  question?: Question;
-  quietNote?: string;
-}
 
 export interface Point { v: number; lo: number; hi: number }
 

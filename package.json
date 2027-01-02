@@ -17,6 +17,7 @@
     "test:budget": "node tests/budget.dom.mjs",
     "test:review": "node tests/review.dom.mjs",
     "test:prompts": "node tests/prompts.dom.mjs",
+    "test:today": "node tests/today.dom.mjs",
     "test:breaks": "node tests/breaks.dom.mjs",
     "test:around": "node tests/around.dom.mjs",
     "test:extras": "node tests/extras.mjs",

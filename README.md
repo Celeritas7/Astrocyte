@@ -16,11 +16,7 @@ Preview switches (after signing in):
 
 | URL | Shows |
 | --- | --- |
-| `?day=flag` (default) | Today with one active flag (statement) |
-| `?day=question` | Today asking instead of stating |
-| `?day=quiet` | Today with nothing to report |
-| `?data=thin` | Self-model on day 9 (thin data) |
-| `?flag=27` | Opens the F3 flag the user challenged and won |
+| `?data=thin` | Mirror → Self-model on day 9 (thin data) |
 
 ## Deploy to GitHub Pages (celeritas7.github.io/Astrocyte/, capital A)
 
@@ -35,8 +31,8 @@ If you rename the repo, change `base`, `start_url` and `scope` in `vite.config.t
 
 ```
 src/
-  App.tsx              tab state, flag routing, challenge sheet
-  data/mock.ts         sample data for everything not listed under "Real data"
+  App.tsx              the four tabs, the pages over them, the Add sheet
+  data/mock.ts         sample data for the self-model and the habit examples
   lib/supabase.ts      sign-in client, loaded only when signing in or signed in
   lib/useStays.ts      session, the one read of akatsuki_visits_recent, offline copy
   lib/autopilot.ts     F1 from real stays (pure, tested)
@@ -49,29 +45,31 @@ src/
   lib/ideas.ts         habit ideas and the one-page month calendar (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
-  lib/store.ts         localStorage (log entries, challenges, calendar edits)
-  components/          ui primitives, neural motifs, trajectory charts, tab bar, challenge sheet
-  screens/             SignIn, Today, FlagDetail, FlagRecord, LookBack, MonthReview, SelfModel, Habits, Log, Budget
+  lib/useLists.ts      hooks for the finds, the prompts and the budget, kept up to date with the sync
+  lib/store.ts         localStorage
+  components/kit.tsx   the shared pieces of the look: page, card, list, buttons, fields
+  components/          tab bar, Add sheet, today's habits, finds, neural motifs, trajectory charts
+  screens/             SignIn, Today, Habits, Explore (Interests, SavedPrompts, Budget), Log, Mirror (FlagDetail, FlagRecord, LookBack, MonthReview, SelfModel)
 ```
 
 ## Tokens (src/index.css `@theme`)
 
-- Surface: `bg #0A0A0F`, `panel #111118`, `line #1C1C25`, `line-2 #2A2A36`, `dendrite #2E2E3C`
-- Ink: `ink-1 #ECECF1`, `ink-2 #A0A0AE`, `ink-3 #84849A`, `ink-4 #3A3A47`
-- Violet is the instrument: `violet #9B4FD1`, `violet-ink #B98BE6`
-- Amber is you (challenges, lapses, the instrument being wrong): `amber #E0A458`
-- Type: IBM Plex Sans for prose, IBM Plex Mono for every number and label (`.label` = 11px, uppercase, .08em tracking)
-- Shape: radius 0, 1px hairlines, 20px gutter, hit targets of 44px or more
+- Surface: `bg #F7F5F1` (warm white), `panel #FFFFFF`, `line #E9E5DC`, `line-2 #E2DDD3`, `dendrite #DDD5E4`
+- Ink: `ink-1 #211D2A`, `ink-2 #625C6D`, `ink-3 #6E6878`, `ink-4 #BDB6C4` (lines only)
+- Violet is the instrument: `violet #7A35B0`, `violet-ink #6B2A9E`, `violet-soft #F0E6F8`
+- Amber is you (deadlines, lapses, the instrument being wrong): `amber #8F5510`
+- Type: IBM Plex Sans everywhere, 16px for text, 14 to 15px for notes, sentence case
+- Shape: 16px corners on cards and buttons, 20px gutter, 60px list rows, hit targets of 44px or more
 - Flag threshold 0.60. Bands are 80% intervals.
 
 ## Motion rules
 
-Every motion effect is driven by data. Raster density shows pattern strength, edge spike rate shows co-movement, and only a firing node pulses. Settled things, such as withdrawn flags and missing data, don't move. A quiet day is completely still. When the OS reduced-motion setting is on, all motion is removed (`.signal` elements are hidden). Motion must never be used to push compliance.
+Every motion effect is driven by data. Edge spike rate shows co-movement, and only a firing node pulses. Settled things, such as withdrawn flags and missing data, don't move. A quiet day is completely still. When the OS reduced-motion setting is on, all motion is removed (`.signal` elements are hidden). Motion must never be used to push compliance.
 
 ## Phases
 
 1. **Phase 1 (this):** app shell, all six screens on mock data, PWA on GitHub Pages.
-2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits, Log entries, the flag record, the explore budget and the lists on Today are done (see below). Still local: challenges of sample flags, print choices.
+2. **Phase 2: Supabase.** Sign-in, reading stays, and syncing habits, Log entries, the flag record, the explore budget and the lists on Today are done (see below). Still local: print choices.
 3. **Phase 3: Judgements.** Read location, mood, weather and health from the shared data layer. Compute F1–F5 strengths, confidence and evidence (e.g. a Supabase Edge Function on a schedule). Write flags and verdicts. Calculate the track record from resolved flags.
 4. **Phase 4: Android.** Run `npm i @capacitor/core @capacitor/cli @capacitor/android`, then `npx cap init astrocyte <app.id>` and `npx cap add android`. Native location and health permissions come in here.
 
@@ -101,7 +99,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - Time without a recording is left out, on both sides. A stay that was never closed counts for 12 hours at most.
 - All stops without a name count as one place, so a day at new unnamed places can read lower than it was.
 
-**Longer place memory.** Today → Look back by month. One summary per Tokyo day in `astrocyte_days`: minutes recorded, novelty, F1's strength and claim, and minutes at each named place. No coordinates. Run `sql/astrocyte_days_R2.sql` once in Supabase → SQL Editor; until then only the last days are shown and nothing is saved.
+**Longer place memory.** Mirror → Look back by month. One summary per Tokyo day in `astrocyte_days`: minutes recorded, novelty, F1's strength and claim, and minutes at each named place. No coordinates. Run `sql/astrocyte_days_R2.sql` once in Supabase → SQL Editor; until then only the last days are shown and nothing is saved.
 
 - The first time, the app reads all of your own stays through `astrocyte_stays` and saves a summary for every day since the oldest one. After that it reads only recent stays.
 - After each read of the stays it checks the last 30 finished days again, because a phone can deliver recordings late. A recorded day is never replaced by an empty one, so a summary stays even if the stays behind it are deleted.
@@ -109,7 +107,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - A first visit is a named place that is not in any earlier summary, by id or by name. Counted after 14 days of records.
 - The last copy is kept in `astrocyte.days.v1` for offline use and removed on sign-out.
 
-**Flag record.** Today → Record. Every F1 flag the app has shown, and whether you said it was right (`src/lib/flags.ts`). It starts empty; nothing from before is filled in.
+**Flag record.** Mirror → What Astrocyte noticed. Every F1 flag the app has shown, and whether you said it was right (`src/lib/flags.ts`). It starts empty; nothing from before is filled in.
 
 - A flag is added on the day the app first shows it. The same pattern coming back within 14 days is still the same flag.
 - Right means it matches what happened, not that the pattern is good or bad. Wrong takes an optional reason. An answer can be changed, and a flag that no longer shows can still be answered.
@@ -117,7 +115,7 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - An answer does not change F1 itself. A challenge made before this record existed is still shown with its flag, but does not count as an answer.
 - Needs `sql/astrocyte_items_extras_R5.sql` (see Sync). Until then habits and logs sync as before and the flag record stays on the device.
 
-**Explore budget.** The Budget tab. How many unfamiliar things to try each month, and the ones tried (`src/lib/budget.ts`). It starts empty; the sample October numbers are gone.
+**New things (the explore budget).** Explore → the first card. How many unfamiliar things to try each month, and the ones tried (`src/lib/budget.ts`). It starts empty; the sample October numbers are gone.
 
 - The number counts for its month and every later one until it is changed. Earlier months keep theirs. What is left does not carry over.
 - Set up with a week or less left in a month, it starts on the 1st of the next. Things logged before that stay in their own month.
@@ -125,15 +123,15 @@ Supabase → Authentication → URL Configuration → Redirect URLs needs `https
 - A Log entry with "Spend unit" adds one here with the same id, and undoing it in Log takes it back. Log entries from before this are not counted.
 - Needs `sql/astrocyte_items_extras_R5.sql` (see Sync). Until then everything else syncs as before and the budget stays on the device.
 
-**Month review.** Today or Habits → Month review. Each habit's month next to the month before, weekdays next to weekends, the things tried and the notes written that month (`src/lib/review.ts`). It only reads what is already saved, and gives no score.
+**Month review.** Mirror or Habits → Month review. Each habit's month next to the month before, weekdays next to weekends, the things tried and the notes written that month (`src/lib/review.ts`). It only reads what is already saved, and gives no score.
 
-**Break the pattern.** Today shows one small suggestion a day (`src/lib/breaks.ts`), the same one until it is answered. Done adds it to the explore budget as one new thing, with Undo; Another one passes it over; Not today closes the day. Nothing is counted against skipping. When F1 flags a repeated route or place, a change to that comes first, at most every fourth day. Something answered rests for 14 days. Own suggestions can be added and the general ones switched off. Choices and answers are in `astrocyte.breaks.v1` and sync. This replaces the weekly "Suggest a change" switch in the location panel.
+**One small change.** Today shows one small suggestion a day (`src/lib/breaks.ts`), the same one until it is answered. Done adds it to the explore budget as one new thing, with Undo; Another passes it over; Not today closes the day. Nothing is counted against skipping. When F1 flags a repeated route or place, a change to that comes first, at most every fourth day. Something answered rests for 14 days. Own suggestions can be added and the general ones switched off. Choices and answers are in `astrocyte.breaks.v1` and sync. This replaces the weekly "Suggest a change" switch in the location panel.
 
-**Around you.** Today → Around you (`src/lib/around.ts`). A list of events and courses with dates, application deadlines and links, the nearest first. The prompt asks the AI for a fixed list at the end of its answer; paste the whole answer and the lines are read, shown, and added only after a second tap. Things can also be added by hand. Going, Applied, Not for me; once something is over, "I went" adds it to the explore budget. Today shows deadlines within a week and plans for today or tomorrow. The latest eight Going and Not for me titles are written into the prompt. The list is in `astrocyte.around.v1`, syncs, and drops things about 6 months after their date. Only http and https links are kept.
+**Found for you.** Explore (`src/lib/around.ts`). A list of events and courses with dates, application deadlines and links, the nearest first. The question in My interests asks the AI for a fixed list at the end of its answer; paste the whole answer there and the lines are read, shown, and added only after a second tap. Things can also be added by hand. Going, Applied, Not for me; once something is over, "I went" adds it to the explore budget. Today shows deadlines within a week and plans for today or tomorrow. The latest eight Going and Not for me titles are written into the prompt. The list is in `astrocyte.around.v1`, syncs, and drops things about 6 months after their date. Only http and https links are kept.
 
-Akatsuki can add finds to this list by itself. It inserts rows into `astrocyte_items` with kind `around`, an id that starts with `akatsuki|`, and `data` holding `id`, `title` and `added`, and when known `date`, `end`, `deadline` (YYYY-MM-DD), `place`, `price` and `link`. It never sets `say`, `applied` or `went`, and never updates or deletes: a find removed here leaves a deleted row, so inserting it again does nothing. These show "From Akatsuki"; Today counts the new ones until the list is opened on that device (`astrocyte.around-seen`).
+Akatsuki can add finds to this list by itself. It inserts rows into `astrocyte_items` with kind `around`, an id that starts with `akatsuki|`, and `data` holding `id`, `title` and `added`, and when known `date`, `end`, `deadline` (YYYY-MM-DD), `place`, `price` and `link`. It never sets `say`, `applied` or `went`, and never updates or deletes: a find removed here leaves a deleted row, so inserting it again does nothing. These are marked New; Today counts them until Explore is opened on that device (`astrocyte.around-seen`).
 
-**Prompts.** Today → Prompts. A standard prompt for finding things nearby fills itself in from a place, interests, travel time, free days and budget (`src/lib/prompts.ts`), ready to copy into an AI app that can search the web. A typed interest is added when the field is left, without tapping Add. Own prompts can be added, edited, copied and removed. It is in `astrocyte.prompts.v1` and syncs; it is not in the JSON backup, and the app sends it to no AI service.
+**My interests and saved prompts.** Explore → My interests, and Explore → Saved prompts. A standard prompt for finding things nearby fills itself in from a place, interests, travel time, free days and budget (`src/lib/prompts.ts`), ready to copy into an AI app that can search the web. A typed interest is added when the field is left, without tapping Add. Own prompts can be added, edited, copied and removed. It is in `astrocyte.prompts.v1` and syncs; it is not in the JSON backup, and the app sends it to no AI service.
 
 - A habit counts from its first record. Building: days done or partly done, out of all days except rest days, an unfinished today, and blank weekends of a weekdays-only plan. Breaking: days held off, out of the days with an outcome.
 - A day without an answer is shown as "not logged", not as missed. A weekly idea shows a number of days, without "out of".
@@ -160,7 +158,7 @@ Habits now supports real local habits alongside the original demo (under **Origi
 - Add making or breaking habits; edit their issue, trigger, action, suggestion and printable alias.
 - Record dated outcomes, optional notes, and the office habit's early-stop/work-needed response. Select a past date or history entry to correct it. Blank dates are unreported.
 - A new habit is saved once it has a name. Unnamed habits with no record stay in Habits and are left out of the one-tap list.
-- One tap on Today or Habits logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
+- A tick on Today saves the habit with the time, and a second tap takes it back. For a habit being broken, a tick means held off; cravings are behind the dots. In Habits, one tap logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
 - **Month calendar:** every day shows one small box per habit, ticked when it was done. Tap a day, then tap a habit to tick or untick it; past days work, future days don't. A tick is the ordinary check-in (`Full`, or `Resisted` for a habit being broken), so streaks, one-tap and sync see it. Days with another outcome, or with taps, open the check-in instead, so nothing is replaced.
 - **Theme:** the Habits page and both printed sheets share one theme; Plain is the original look. The rest of the app keeps its own colours.
 - **Paper calendar:** one A4 landscape page for the month, to tick with a pen: either habits down and days across, or a wall calendar with numbered boxes in each day. Choose from your named habits and 18 general ideas (`src/lib/ideas.ts`); 7 mindset notes can go at the bottom. Printing an idea logs nothing; it becomes a habit only when it is first ticked in the month calendar. A weekly idea has one box per week. The choices stay in `astrocyte.sheet.v1` on this device. Five themes and five paper sizes (A3, A4, B5 JIS, A5, or this month and the next as two A5 halves of an A4) come from `THEMES` and `SIZES` there; any other paper can be typed in as width and height in mm. Weekends can be shown, printed lightly, or left off the page. In the last week of a month the next month is chosen first.

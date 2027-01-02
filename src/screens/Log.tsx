@@ -4,15 +4,15 @@ import { LOG_KEY, LOG_MAX, type LogEntry, type LogKind as Kind } from '../lib/lo
 import { add, changeBudget, remove } from '../lib/budget';
 import { today } from '../lib/habits';
 import { CHANGED, SYNCED } from '../lib/sync';
-import { Chip, Screen, ScreenHeader } from '../components/ui';
-import { DendriteField } from '../components/Neural';
+import { Chip } from '../components/ui';
+import { Page, field, note } from '../components/kit';
 
 const KINDS: Kind[] = ['Decision', 'Claim accepted', 'Adopted'];
 
 // Steps 2 and 3 adapt to the kind, so every entry is exactly three taps.
 const STEP2: Record<Kind, { label: string; hint: string; options: string[] }> = {
   Decision: { label: 'Which option', hint: 'Familiar = the one you usually pick', options: ['Familiar', 'Unfamiliar', 'Neither'] },
-  'Claim accepted': { label: 'From whom', hint: 'M · 3 of your last 4 accepted claims', options: ['M', 'R', 'A', 'Dr L', 'Podcast', 'Other…'] },
+  'Claim accepted': { label: 'From whom', hint: 'Who told you', options: ['M', 'R', 'A', 'Dr L', 'Podcast', 'Other…'] },
   Adopted: { label: 'Came from', hint: 'Who or where you saw it first', options: ['A', 'R', 'M', 'Feed', 'Podcast', 'Other…'] },
 };
 const STEP3: Record<Kind, { label: string; options: string[] }> = {
@@ -21,12 +21,13 @@ const STEP3: Record<Kind, { label: string; options: string[] }> = {
   Adopted: { label: 'Exposure was', options: ['< 72 h ago', 'Older', 'Unsure'] },
 };
 
-export function Log() {
-  const [kind, setKind] = useState<Kind | null>(null);
+/** Three taps. From the Add sheet the first one is already made. */
+export function Log({ first = null, onBack }: { first?: Kind | null; onBack: () => void }) {
+  const [kind, setKind] = useState<Kind | null>(first);
   const [a, setA] = useState<string | null>(null);
   const [b, setB] = useState<string | null>(null);
   const [about, setAbout] = useState('');
-  const t0 = useRef<number | null>(null);
+  const t0 = useRef<number | null>(first ? performance.now() : null);
   const [entries, setEntries] = useState<LogEntry[]>(() => load(LOG_KEY, []));
   useEffect(() => {
     if (JSON.stringify(entries) === JSON.stringify(load(LOG_KEY, []))) return;
@@ -61,8 +62,7 @@ export function Log() {
   const last = entries[0];
 
   return (
-    <Screen>
-      <ScreenHeader title="Log" right={<span className="label text-ink-3">Median entry {median != null ? `${median.toFixed(1)} s` : '—'}</span>} />
+    <Page title="Log" back="Back" onBack={onBack} sub={`Three taps.${median != null ? ` Usually ${median.toFixed(1)} seconds.` : ''}`}>
 
       <div className="pt-[22px]">
         <div className="label flex justify-between text-ink-3"><span>What</span><span>Tap {Math.max(1, Math.min(3, taps + 1))} of 3</span></div>
@@ -78,7 +78,7 @@ export function Log() {
         <div className="mt-2.5 grid grid-cols-3 gap-2">
           {s2.options.map((o) => <Chip key={o} on={a === o} disabled={!kind} onClick={() => { start(); setA(a === o ? null : o); }}>{o}</Chip>)}
         </div>
-        <p className="mt-2 font-mono text-[11px] leading-[1.4] text-ink-3">{s2.hint}</p>
+        <p className={`mt-2 ${note}`}>{s2.hint}</p>
       </div>
 
       <div className={`pt-[26px] ${kind ? '' : 'opacity-40'}`}>
@@ -89,29 +89,28 @@ export function Log() {
       </div>
 
       <div className="pt-[26px]">
-        <div className="label flex justify-between text-ink-3"><span>About</span><span>Optional · skips on save</span></div>
-        <input value={about} onChange={(e) => setAbout(e.target.value)} placeholder="three words, no more" maxLength={40}
-          className="mt-1.5 h-11 w-full border-b border-line-2 bg-transparent px-3.5 text-sm text-ink-1 placeholder:text-ink-3 focus:border-violet focus:outline-none" />
+        <div className="label flex justify-between text-ink-3"><span>About</span><span>Optional</span></div>
+        <input value={about} onChange={(e) => setAbout(e.target.value)} placeholder="A few words" maxLength={40}
+          className={`mt-2 ${field}`} />
       </div>
 
       <div className="pt-7">
         <button type="button" disabled={!ready} onClick={commit}
-          className={`relative flex h-14 w-full items-center justify-between overflow-hidden px-[18px] text-[15px] font-semibold ${ready ? 'bg-violet text-bg' : 'bg-line text-ink-3'}`}>
+          className={`relative flex h-14 w-full rounded-card items-center justify-between overflow-hidden px-[18px] text-[15px] font-semibold ${ready ? 'bg-violet text-white' : 'bg-line text-ink-2'}`}>
           {ready && <span className="signal save-sweep" />}
           <span>Save</span>
-          <span className="font-mono text-xs font-medium tracking-[.06em]">{ready ? '3 TAPS' : `${taps} OF 3`}</span>
+          <span className="text-sm font-medium">{ready ? '3 taps' : `${taps} of 3`}</span>
         </button>
-        <p className="mt-3 flex gap-2 font-mono text-[11px] leading-[1.4] text-ink-3">
+        <p className={`mt-3 flex items-center gap-2 ${note}`}>
           {last ? (
             <>
-              <span>last · {last.at} · {last.kind} · {last.a} · {last.b} · {(last.ms / 1000).toFixed(1)} s</span>
-              <button type="button" onClick={() => { const id = last.id; if (id && last.b === 'Spend unit') changeBudget((l) => remove(l, id)); setEntries((e) => e.slice(1)); }} className="text-ink-2 underline underline-offset-2">undo</button>
+              <span>Last: {last.at} · {last.kind} · {last.a} · {last.b}</span>
+              <button type="button" onClick={() => { const id = last.id; if (id && last.b === 'Spend unit') changeBudget((l) => remove(l, id)); setEntries((e) => e.slice(1)); }} className="min-h-11 flex-none px-2 text-violet-ink">Undo</button>
             </>
-          ) : <span>No entries yet. Three taps, under ten seconds.</span>}
+          ) : <span>No entries yet.</span>}
         </p>
       </div>
 
-      <DendriteField className="-mx-5 min-h-6" />
-    </Screen>
+    </Page>
   );
 }

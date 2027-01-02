@@ -14,4 +14,4 @@ Astrocyte is a tool against autopilot: doing every day the same way without noti
 
 ## Not built yet
 
-Finding events and courses by itself, learning interests, random plans and notifications. First steps in the app: Today → Prompts, a search prompt to copy into an AI app; Today → Around you, where what it finds is kept with its deadlines; and one small suggestion a day to break a routine.
+Finding events and courses by itself, learning interests, random plans and notifications. First steps in the app: Explore → My interests, a question to copy into an AI app; Explore → Found for you, where what it finds is kept with its deadlines; and one small suggestion a day to break a routine.
