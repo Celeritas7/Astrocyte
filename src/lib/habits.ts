@@ -1,4 +1,4 @@
-// Personal habits: storage shape, one-tap events and what the record shows. Local only (astrocyte.habits.v1).
+// Personal habits: storage shape, one-tap events and what the record shows (astrocyte.habits.v1).
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Plan } from '../components/HabitPlan';
 
@@ -111,6 +111,8 @@ export function markOf(h: Habit, day: string): Mark {
   if (HELD.includes(e.status) || DONE.includes(e.status)) return 'done';
   return e.events?.length ? 'logged' : 'none';
 }
+/** The first day with an outcome or a tap. */
+export const firstRecord = (h: Habit) => Object.keys(h.entries).filter(d => markOf(h, d) !== 'none').sort()[0];
 const logged = (h: Habit, day: string) => {
   const e = h.entries[day];
   return !!e && (!!e.events?.length || [...HELD, ...DONE, 'Lapse'].includes(e.status));
@@ -166,7 +168,20 @@ const short = (day: string, month = true) => { const [y,m,d] = day.split('-').ma
 export const runLine = (h: Habit, r: Run) => `${h.name} logged ${r.days} days in a row · ${short(r.from, r.from.slice(0,7) !== r.to.slice(0,7))}–${short(r.to)}`;
 // The last two are what "+ Make" and "+ Break" used to save before a name was typed.
 const PLACEHOLDERS = [initial.habits[0].name, 'New habit to build', 'New habit to break', ''];
-/** Never named and never logged: kept in Habits, left out of the one-tap list. */
+/** Never named and never logged: left out of Today and the calendar. */
 export const isUnnamed = (h: Habit) => PLACEHOLDERS.includes(h.name.trim()) && !Object.values(h.entries).some(e => e.status || e.early || e.note || e.events?.length);
+/** The blank starter nobody has touched. Nothing is lost by not showing it. */
+export const isBlank = (h: Habit) => isUnnamed(h) && [initial.habits[0].name, ''].includes(h.name.trim()) && !h.issue && !h.trigger && !h.action && !h.suggestion && !h.plan?.start;
+/** The outcomes a day can have, and how the app says them. The saved words stay as they are. */
+export const statuses = (h: Habit) => h.kind === 'breaking' ? ['Resisted', 'Replacement used', 'Lapse', 'Not applicable'] : h.office ? ['Screen off confirmed', 'Missed', 'Not at office'] : ['Full', 'Partial', 'Rest', 'Missed'];
+const SAID: Record<string, string> = { Full: 'Done', Partial: 'Partly done', Rest: 'Rest day', Resisted: 'Held off', 'Replacement used': 'Did something else instead', Lapse: 'Gave in', 'Not applicable': 'Not today', 'Screen off confirmed': 'Screen off' };
+export const say = (status: string) => SAID[status] ?? status;
+/** The streak in words. */
+export function streak(h: Habit, now: string): string {
+  const s = stats(h, now), d = (n: number) => `${n} day${n === 1 ? '' : 's'}`;
+  if (s.current == null) return 'Nothing recorded yet';
+  if (h.kind === 'making') return `${d(s.current)} in a row · best ${s.best}`;
+  return [`${d(s.current)} since ${s.sinceLapse ? 'you gave in' : 'the first record'}`, `best ${s.best}`, s.heldOff && `held off ${s.heldOff} time${s.heldOff === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+}
 export const eventTime = (e: HabitEvent) => new Date(e.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 export const eventText = (e: HabitEvent) => [eventTime(e), e.kind === 'craving' ? 'craving' : 'did it', e.outcome && (e.outcome === 'held' ? 'held off' : 'gave in'), e.note].filter(Boolean).join(' · ');

@@ -1,7 +1,6 @@
 export type Dim = 'F1' | 'F2' | 'F3' | 'F4' | 'F5';
 export type Outcome = 'right' | 'wrong' | 'open';
 export type Tab = 'today' | 'habits' | 'explore' | 'mirror';
-export type DayState = 'full' | 'partial' | 'rest' | 'missed';
 
 export interface TrackRecord { flags: number; right: number; wrong: number; open: number }
 

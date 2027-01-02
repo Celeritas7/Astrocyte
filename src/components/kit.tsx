@@ -12,7 +12,7 @@ export const note = 'text-sm leading-[1.45] text-ink-2';
 export function Page({ title, back, onBack, sub, children }: { title: string; /** Where Back goes, by name. */ back?: string; onBack?: () => void; sub?: ReactNode; children: ReactNode }) {
   return (
     <Screen className="pb-8">
-      {onBack && <button type="button" onClick={onBack} className="-ml-1 -mt-2 mb-1 min-h-11 self-start px-1 text-base text-ink-2">‹ {back}</button>}
+      {onBack && <button type="button" onClick={onBack} className="-ml-1 -mt-2 mb-1 min-h-11 max-w-full self-start truncate px-1 text-base text-ink-2">‹ {back}</button>}
       <h1 className="text-[28px] font-semibold leading-[1.2] tracking-[-.01em]">{title}</h1>
       {sub && <p className="mt-0.5 text-[15px] leading-[1.45] text-ink-2">{sub}</p>}
       {children}
@@ -34,7 +34,7 @@ export function Go({ children, sub, side, onClick, label }: { children: ReactNod
     <li>
       <button type="button" aria-label={label} onClick={onClick} className="flex min-h-[60px] w-full items-center justify-between gap-3.5 rounded-none px-4 py-2.5 text-left text-base">
         <span className="min-w-0 [overflow-wrap:anywhere]">{children}{sub && <span className="block text-sm leading-[1.45] text-ink-2">{sub}</span>}</span>
-        <span className="flex-none whitespace-nowrap text-ink-2">{side}{side && ' '}<span aria-hidden="true">›</span></span>
+        <span className="flex-none whitespace-nowrap text-ink-2">{side}{side != null && ' '}<span aria-hidden="true">›</span></span>
       </button>
     </li>
   );

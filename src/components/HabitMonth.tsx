@@ -1,58 +1,65 @@
-import { useState } from 'react';
-import { markOf, today, type HabitStore, type Mark } from '../lib/habits';
-import { calendarHabits, monthCells, tickAction, toggleTick, type SheetChoice } from '../lib/ideas';
-import './habit-month.css';
+import { useEffect, useRef, useState } from 'react';
+import { markOf, say, today, type HabitStore, type Mark } from '../lib/habits';
+import { dayState, inUse, monthCells, tapHabit } from '../lib/ideas';
+import { card } from './kit';
+import { sheetMonth } from './HabitSheet';
 
-const WORDS: Record<Mark, string> = { done: 'done', part: 'partial', neutral: 'rest or not applicable', lapse: 'gave in', missed: 'missed', logged: 'logged', none: '' };
+const WORDS: Partial<Record<Mark, string>> = { part: 'Partly done', neutral: 'Rest or not today', lapse: 'Gave in', missed: 'Missed', logged: 'Craving logged' };
+const LOOK = { all: 'bg-violet text-white', some: 'bg-violet-soft text-violet-ink', none: 'bg-bg text-ink-2' };
 const named = (day: string, o: Intl.DateTimeFormatOptions) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', o);
-const move = (month: string, by: number) => { const [y, m] = month.split('-').map(Number), t = y * 12 + m - 1 + by; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}`; };
+const arrow = 'size-11 flex-none text-2xl leading-none text-ink-2 disabled:opacity-30';
 
-/** The month on screen: one box per habit in every day. Tap a day, then a habit, to tick it. */
-export function HabitMonth({ store, choice, onOpen }: { store: HabitStore; choice: SheetChoice; onOpen: (habit: string, day: string) => void }) {
-  const now = today();
+/** The month: one square per day. Tap a day to tick its habits. `onOpen` is for days that hold more than a plain tick. */
+export function HabitMonth({ store, onOpen }: { store: HabitStore; onOpen: (habit: string, day: string) => void }) {
+  const now = today(), habits = inUse(store.data.habits);
   const [month, setMonth] = useState(now.slice(0, 7));
-  const [day, setDay] = useState(now);
-  const habits = calendarHabits(store.data.habits, choice);
-  const go = (by: number) => { const m = move(month, by); setMonth(m); setDay(m === now.slice(0, 7) ? now : `${m}-01`); };
+  const [day, setDay] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (day) list.current?.scrollIntoView({ block: 'nearest' }); }, [day]);
+  const go = (by: number) => { setMonth(sheetMonth(month, by)); setDay(null); };
   const tap = (id: string) => {
-    const h = habits.find((x) => x.id === id)!;
-    if (tickAction(h, day) === 'open') { onOpen(id, day); return; }
-    // An idea is saved as a habit with its first tick.
-    store.setData((d) => ({ ...d, habits: d.habits.some((x) => x.id === id) ? d.habits.map((x) => (x.id === id ? toggleTick(x, day) : x)) : [...d.habits, toggleTick(h, day)] }));
+    if (!day) return;
+    if (!tapHabit(habits.find((h) => h.id === id)!, day, new Date())) return onOpen(id, day);
+    store.setData((d) => ({ ...d, habits: d.habits.map((x) => (x.id === id ? tapHabit(x, day, new Date()) ?? x : x)) }));
   };
-
   return (
-    <section className="habit-month" aria-label="Month calendar">
-      <div className="hm-head">
-        <button type="button" aria-label="Previous month" onClick={() => go(-1)}>‹</button>
-        <h2>{named(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
-        <button type="button" aria-label="Next month" disabled={month >= now.slice(0, 7)} onClick={() => go(1)}>›</button>
+    <section aria-label="Month calendar" className={`${card} mt-4 overflow-hidden p-1`}>
+      <div className="flex items-center justify-between">
+        <button type="button" aria-label="Previous month" onClick={() => go(-1)} className={arrow}>‹</button>
+        <h2 className="text-[17px] font-semibold">{named(`${month}-01`, { month: 'long', year: 'numeric' })}</h2>
+        <button type="button" aria-label="Next month" disabled={month >= now.slice(0, 7)} onClick={() => go(1)} className={arrow}>›</button>
       </div>
-      {!habits.length ? <p className="hm-empty">Name a habit, or choose an idea below, to tick it here.</p> : <>
-        <div className="hm-grid">
-          {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} className="hm-letter" aria-hidden="true">{d}</span>)}
-          {monthCells(month).map((n, i) => {
-            if (!n) return <span key={i} />;
-            const d = `${month}-${String(n).padStart(2, '0')}`, marks = habits.map((h) => markOf(h, d));
+      <div className="grid grid-cols-7 text-center">
+        {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => <span key={i} aria-hidden="true" className="py-1 text-sm text-ink-3">{d}</span>)}
+        {monthCells(month).map((n, i) => {
+          if (!n) return <span key={i} />;
+          const d = `${month}-${String(n).padStart(2, '0')}`, state = d > now ? 'none' : dayState(habits, d, now);
+          const done = habits.filter((h) => ['done', 'part'].includes(markOf(h, d))).length;
+          return (
+            <button key={i} type="button" disabled={d > now || !habits.length} aria-pressed={d === day} aria-current={d === now ? 'date' : undefined}
+              aria-label={`${named(d, { day: 'numeric', month: 'long' })}, ${done} of ${habits.length} done`} onClick={() => setDay(d === day ? null : d)} className="h-[46px] min-w-0 p-[3px]">
+              <span data-state={state} className={`grid size-full place-items-center rounded-[10px] text-[15px] ${LOOK[state]} ${d > now ? 'opacity-50' : ''} ${d === now ? 'outline-2 -outline-offset-2 outline-amber' : ''} ${d === day ? 'ring-2 ring-ink-1' : ''}`}>{n}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="px-3 pb-2.5 pt-2 text-sm leading-[1.45] text-ink-2">{habits.length ? 'Filled = all habits done. Tap a day to change it.' : 'Add a habit below to start filling the days.'}</p>
+      {day && (
+        <div ref={list} className="-mx-1 -mb-1 scroll-mb-24 border-t border-line-2">
+          <h3 className="px-4 pb-1 pt-3 text-base font-semibold">{day === now ? 'Today' : named(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
+          <ul className="divide-y divide-line-2">{habits.map((h) => {
+            const m = markOf(h, day), on = m === 'done' || m === 'part', word = m === 'done' && h.kind === 'breaking' ? say(h.entries[day].status) : WORDS[m];
             return (
-              <button type="button" key={i} className="hm-day" disabled={d > now} aria-pressed={d === day} aria-current={d === now ? 'date' : undefined}
-                aria-label={`${named(d, { day: 'numeric', month: 'long' })}, ${marks.filter((m) => m === 'done').length} of ${habits.length} done`} onClick={() => setDay(d)}>
-                <b>{n}</b>
-                {d <= now && <span className="hm-boxes">{marks.map((m, j) => <i key={habits[j].id} className={`hm-${m}`}>{m === 'done' ? '✓' : j + 1}</i>)}</span>}
-              </button>
+              <li key={h.id}>
+                <button type="button" disabled={store.blocked} aria-pressed={on} onClick={() => tap(h.id)} className="flex min-h-[56px] w-full items-center gap-3.5 rounded-none px-4 py-2 text-left text-base">
+                  <span aria-hidden="true" className={`grid size-[28px] flex-none place-items-center rounded-full border-2 text-base leading-none ${on ? 'border-violet bg-violet text-white' : m === 'none' ? 'border-ink-3' : 'border-amber text-amber'}`}>{on ? '✓' : m === 'none' ? '' : '·'}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{h.name}{(word || (h.kind === 'breaking' && m === 'none')) && <span className="block text-sm text-ink-2">{word ?? 'A tick means you held off'}</span>}</span>
+                </button>
+              </li>
             );
-          })}
+          })}</ul>
         </div>
-        <h3>{day === now ? 'Today' : named(day, { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
-        <ul className="hm-day-list">{habits.map((h, i) => {
-          const m = markOf(h, day), act = tickAction(h, day);
-          return <li key={h.id}><button type="button" disabled={store.blocked} aria-pressed={act === 'open' ? undefined : m === 'done'} onClick={() => tap(h.id)}>
-            <i className={`hm-${m}`} aria-hidden="true">{m === 'done' ? '✓' : ''}</i>
-            <span><b>{i + 1}</b> {h.name}</span>
-            <small>{act === 'open' ? `${WORDS[m]} · open` : h.kind === 'breaking' && m === 'none' ? 'tick = held off' : m === 'logged' ? WORDS[m] : ''}</small>
-          </button></li>;
-        })}</ul>
-      </>}
+      )}
     </section>
   );
 }

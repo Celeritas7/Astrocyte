@@ -7,6 +7,7 @@ for (const k of ['window', 'document', 'localStorage', 'HTMLElement', 'Event', '
 globalThis.IS_REACT_ACT_ENVIRONMENT = true; dom.window.matchMedia = () => ({ matches: false });
 await build({ stdin: { contents: `export * from './src/lib/ideas'; export { Habits } from './src/screens/Habits'; export { KEY, stats } from './src/lib/habits';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: 'tests/.month-test.mjs', bundle: true, platform: 'node', format: 'esm', packages: 'external', loader: { '.css': 'empty' } });
 const M = await import('./.month-test.mjs'); await unlink('tests/.month-test.mjs');
+dom.window.scrollTo = () => {}; dom.window.HTMLElement.prototype.scrollIntoView = () => {};
 const React = await import('react'); const { act } = React; const { createRoot } = await import('react-dom/client');
 
 for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) {
@@ -25,10 +26,11 @@ const h = (id, name, alias, kind = 'making') => ({ id, name, alias, kind, issue:
 localStorage.setItem(M.KEY, JSON.stringify({ habits: [h('a', 'Secret name', 'Routine A'), h('b', 'Sweets', 'Routine B', 'breaking'), h('c', 'New habit to build', 'X')] }));
 const before = localStorage.getItem(M.KEY);
 const mount = async () => { const r = createRoot(document.getElementById('root')); await act(() => r.render(React.createElement(M.Habits))); return r; };
+const toPrint = () => act(() => button('Print a calendar').click());
 const card = () => document.querySelector('.month-card');
 const box = (t) => [...card().querySelectorAll('label')].find((l) => l.textContent.startsWith(t)).querySelector('input');
 const button = (t) => [...document.querySelectorAll('button')].find((b) => b.textContent.startsWith(t));
-let root = await mount();
+let root = await mount(); await toPrint();
 assert.ok(!card().textContent.includes('New habit to build'), 'unnamed habits are not offered');
 await act(() => box('Drink water').click()); await act(() => box('One night fully offline').click());
 await act(() => button('Preview calendar · 4 habits').click());
@@ -41,7 +43,7 @@ assert.ok(rows().every((r) => [...r.querySelectorAll('td')].every((c) => c.textC
 assert.equal(paper().querySelectorAll('.month-notes li').length, 7); assert.equal(paper().querySelectorAll('button').length, 0);
 await act(() => button('Close preview').click());
 assert.equal(localStorage.getItem(M.KEY), before, 'ideas do not become habits and nothing is logged');
-await act(() => root.unmount()); root = await mount();
+await act(() => root.unmount()); root = await mount(); await toPrint();
 assert.ok(box('Drink water').checked, 'choices are kept'); await act(() => box('Secret name').click()); await act(() => box('Add the 7 mindset notes').click()); await act(() => box('Print the real names').click());
 await act(() => button('Preview calendar · 3 habits').click());
 assert.equal(rows()[0].querySelector('th').firstChild.textContent, 'Sweets'); assert.equal(paper().querySelector('.month-notes'), null);
@@ -86,21 +88,24 @@ assert.equal(M.toggleTick(at(mk, e('Full', { note: 'rain' })), D).entries[D].not
 for (const x of [at(br, e('Lapse')), at(mk, e('Partial')), at(mk, e('Rest')), at(mk, e('Full', { events: [{ id: 'q', at: `${D}T01:00:00Z`, kind: 'done' }] }))]) assert.equal(M.toggleTick(x, D), x, 'other records are never replaced');
 const craving = at(br, e('', { events: [{ id: 'q', at: `${D}T01:00:00Z`, kind: 'craving' }] }));
 assert.deepEqual(M.toggleTick(M.toggleTick(craving, D), D), craving);
-const cal = () => document.querySelector('.habit-month'), stored = () => JSON.parse(localStorage.getItem(M.KEY)).habits;
-const tick = (t) => [...cal().querySelectorAll('.hm-day-list button')].find((b) => b.textContent.includes(t));
-assert.equal(cal().querySelectorAll('.hm-day-list button').length, 4, 'own habits and the two chosen ideas');
-assert.ok(!stored().some((x) => x.id === 'idea-water'));
+// On screen: an idea becomes a habit when it is picked, and a day is ticked from the month.
+const stored = () => JSON.parse(localStorage.getItem(M.KEY)).habits, cal = () => document.querySelector('[aria-label="Month calendar"]');
+await act(() => button('‹ Habits').click()); await act(() => button('+ New habit').click()); await act(() => button('Drink water').click());
+assert.ok(stored().some((x) => x.id === 'idea-water')); assert.equal(button('Drink water').getAttribute('aria-pressed'), 'true');
+await act(() => button('Drink water').click()); assert.ok(!stored().some((x) => x.id === 'idea-water'), 'a second tap takes it back'); await act(() => button('Drink water').click()); await act(() => button('‹ Habits').click());
+const todayCell = () => cal().querySelector('[aria-current=date]'), tick = (t) => [...cal().querySelectorAll('li button')].find((b) => b.textContent.includes(t));
+assert.equal(cal().querySelectorAll('li').length, 0, 'no list before a day is tapped'); await act(() => todayCell().click()); assert.equal(cal().querySelectorAll('li').length, 3);
 await act(() => tick('Drink water').click());
 const water = () => stored().find((x) => x.id === 'idea-water');
-assert.equal(Object.values(water().entries)[0].status, 'Full'); assert.equal(tick('Drink water').getAttribute('aria-pressed'), 'true');
-assert.match(cal().querySelector('[aria-current=date]').getAttribute('aria-label'), /1 of 4 done/);
-await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, {}); assert.equal(stored().filter((x) => x.id === 'idea-water').length, 1);
-assert.equal(card().querySelectorAll('fieldset .habit-check').length, 3, 'a ticked idea is not listed twice');
+assert.equal(Object.values(water().entries)[0].status, 'Full'); assert.equal(tick('Drink water').getAttribute('aria-pressed'), 'true'); assert.match(todayCell().getAttribute('aria-label'), /1 of 3 done/); assert.equal(todayCell().firstChild.dataset.state, 'some');
+await act(() => tick('Secret name').click()); await act(() => tick('Sweets').click()); assert.equal(todayCell().firstChild.dataset.state, 'all');
+await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, {});
+await toPrint(); assert.equal([...card().querySelectorAll('fieldset .habit-check')].filter((l) => l.textContent === 'Drink water before coffee').length, 1); assert.equal([...card().querySelectorAll('label')].filter((l) => l.textContent.startsWith('Drink water')).length, 1, 'an idea that is a habit is listed once');
 assert.equal(new Set(M.sheetRows(stored(), M.readChoice({ ideas: ['water'] }), true).map((r) => r.key)).size, 3);
-console.log('PASS: weekends, themes, preset and custom paper sizes, wall calendar page, ticks in the app, other records kept, an idea becomes a habit on its first tick.');
+console.log('PASS: weekends, themes, preset and custom paper sizes, wall calendar page, ideas picked as habits, ticks from the month, other records kept.');
 
 // The one-habit sheet uses the same choices.
-await act(() => button('Print sheet').click());
+await act(() => button('Secret name›').click());
 const format = [...document.querySelectorAll('label')].find((l) => l.textContent.startsWith('Sheet format')).querySelector('select');
 const pick = (v) => act(() => { format.value = v; format.dispatchEvent(new dom.window.Event('change', { bubbles: true })); });
 await pick('calendar'); await act(() => button('Preview printable sheet').click());
@@ -114,8 +119,5 @@ await act(() => one('Close preview').click()); await pick('table'); await act(()
 for (const r of stack().querySelectorAll('tbody tr')) assert.equal(r.classList.contains('weekend'), new Date(`${r.firstChild.textContent}T12:00:00`).getDay() % 6 === 0);
 const saved = JSON.parse(localStorage.getItem('astrocyte.sheet.v1')); assert.deepEqual([saved.theme, saved.weekends, saved.size], ['sea', 'hide', 'a5']);
 await act(() => one('Close preview').click());
-const page = document.querySelector('.habit-page'); assert.ok(page.classList.contains('theme-sea'), 'the page follows the sheet');
-await act(() => [...page.querySelector(':scope > .month-look').children].find((b) => b.textContent === 'Plain').click());
-assert.ok(page.classList.contains('theme-plain')); assert.equal(JSON.parse(localStorage.getItem('astrocyte.sheet.v1')).theme, 'plain');
-console.log('PASS: the Habits page and the one-habit sheet share the themes, sizes and weekend choice.');
+console.log('PASS: the calendar and the one-habit sheet share the looks, sizes and weekend choice.');
 process.exit(0);

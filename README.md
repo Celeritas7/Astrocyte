@@ -32,7 +32,7 @@ If you rename the repo, change `base`, `start_url` and `scope` in `vite.config.t
 ```
 src/
   App.tsx              the four tabs, the pages over them, the Add sheet
-  data/mock.ts         sample data for the self-model and the habit examples
+  data/mock.ts         sample data for the self-model
   lib/supabase.ts      sign-in client, loaded only when signing in or signed in
   lib/useStays.ts      session, the one read of akatsuki_visits_recent, offline copy
   lib/autopilot.ts     F1 from real stays (pure, tested)
@@ -42,7 +42,7 @@ src/
   lib/budget.ts        the explore budget: number per month, things tried (tested)
   lib/review.ts        the month review: habits, things tried and notes for one month (pure, tested)
   lib/flags.ts         the flag record: right, wrong, open (pure, tested)
-  lib/ideas.ts         habit ideas and the one-page month calendar (pure, tested)
+  lib/ideas.ts         habit ideas, the month squares and the printed calendar (pure, tested)
   lib/habits.ts        habit storage, one-tap events, streaks and runs
   lib/chart.ts         path builders, interpolation, seeded RNG
   lib/useLists.ts      hooks for the finds, the prompts and the budget, kept up to date with the sync
@@ -152,25 +152,25 @@ Habits, Log entries, the flag record, the explore budget, Around you, Prompts an
 
 ## Personal habits and printable sheets
 
-Habits now supports real local habits alongside the original demo (under **Original demo habits**). Personal setup is imported from a local JSON file, keeping private habit wording and team names out of public source. Imported screen-check habits can use specialized confirmation controls. The app does not control hardware or issue scheduled notifications.
+The Habits tab is the month, your habits with their last 7 days, and links to everything else: one page per habit, New habit, Print a calendar, Month review, Backup and sync. A habit file can be brought in from Backup and sync, which keeps private wording out of public source. The app does not control hardware or issue scheduled notifications.
 
 - Import setup or backup JSON without overwriting matching habit IDs; app/team labels are editable locally. Print inclusion choices are preserved when importing.
-- Add making or breaking habits; edit their issue, trigger, action, suggestion and printable alias.
-- Record dated outcomes, optional notes, and the office habit's early-stop/work-needed response. Select a past date or history entry to correct it. Blank dates are unreported.
-- A new habit is saved once it has a name. Unnamed habits with no record stay in Habits and are left out of the one-tap list.
-- A tick on Today saves the habit with the time, and a second tap takes it back. For a habit being broken, a tick means held off; cravings are behind the dots. In Habits, one tap logs a craving or "did it" with the time. It is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
-- **Month calendar:** every day shows one small box per habit, ticked when it was done. Tap a day, then tap a habit to tick or untick it; past days work, future days don't. A tick is the ordinary check-in (`Full`, or `Resisted` for a habit being broken), so streaks, one-tap and sync see it. Days with another outcome, or with taps, open the check-in instead, so nothing is replaced.
-- **Theme:** the Habits page and both printed sheets share one theme; Plain is the original look. The rest of the app keeps its own colours.
-- **Paper calendar:** one A4 landscape page for the month, to tick with a pen: either habits down and days across, or a wall calendar with numbered boxes in each day. Choose from your named habits and 18 general ideas (`src/lib/ideas.ts`); 7 mindset notes can go at the bottom. Printing an idea logs nothing; it becomes a habit only when it is first ticked in the month calendar. A weekly idea has one box per week. The choices stay in `astrocyte.sheet.v1` on this device. Five themes and five paper sizes (A3, A4, B5 JIS, A5, or this month and the next as two A5 halves of an A4) come from `THEMES` and `SIZES` there; any other paper can be typed in as width and height in mm. Weekends can be shown, printed lightly, or left off the page. In the last week of a month the next month is chosen first.
+- **New habit:** type a name for a habit to build or to break, or tap any of the 18 ideas (`src/lib/ideas.ts`) on or off. Wording, printed name and the office-screen option are under Edit this habit.
+- **One habit:** the streak, one day at a time with its answer, taps and note, the 7 to 28-day plan, earlier days and its own paper sheet. Clear this day has an Undo. The answers are saved in the old words (`Full`, `Partial`, `Lapse`, …) and shown in plain ones (`say` in `src/lib/habits.ts`).
+- A new habit is saved once it has a name. One without a name or a record is listed as "No name yet", and left out of Today and the calendar.
+- A tick on Today saves the habit with the time, and a second tap takes it back. For a habit being broken, a tick means held off; cravings are behind the dots. A tap with a time is stored as `events` inside that day's entry. A tap fills the day's outcome only while none was chosen by hand: did it → Full, held off → Resisted, gave in → Lapse. "Gave in" always sets Lapse. Tap notes are never printed, but are in the JSON backup.
+- **Month:** one square per day. Filled = every habit done or partly done, soft = some, outlined = today. A habit counts from its first record (and today from the start); rest days, planned weekends off and weekly ideas are not waited for. Tap a day, then a habit, to tick or untick it; future days are closed. A tick is the ordinary answer (`Full`, or `Resisted` for a habit being broken). Days that hold more than a plain tick open instead, so nothing is replaced.
+- **Look:** five looks for the printed pages. They no longer recolour the app.
+- **Paper calendar:** one A4 landscape page for the month, to tick with a pen: either habits down and days across, or a wall calendar with numbered boxes in each day. Choose from your habits and the ideas that are not habits yet; 7 mindset notes can go at the bottom. Printing an idea logs nothing and does not make it a habit. A weekly idea has one box per week. The choices stay in `astrocyte.sheet.v1` on this device. Five themes and five paper sizes (A3, A4, B5 JIS, A5, or this month and the next as two A5 halves of an A4) come from `THEMES` and `SIZES` there; any other paper can be typed in as width and height in mm. Weekends can be shown, printed lightly, or left off the page. In the last week of a month the next month is chosen first.
 - For one habit on its own (with the same themes, sizes and weekend choice), preview a blank monthly sheet or include recorded check-ins, then use **Print / Save as PDF**. App/team names and the real habit name are excluded by default. Personal notes are excluded separately. Issue/action text is included by default; turn off details if it contains private wording.
 - Disable browser print headers/footers to omit its URL. The preview uses a neutral document title. Print privacy is not encryption or a public-repository privacy feature.
-- Data and print preferences use `astrocyte.habits.v1` in localStorage. Existing demo calendar data is untouched. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
+- Data and print preferences use `astrocyte.habits.v1` in localStorage. Signed in, they also sync (see "Sync"). A JSON backup is still worth keeping. Backups contain private details.
 
 Validation: `npm run typecheck`, `npm run build`, `npm run test:habits`, `npm run test:autopilot`, `npm run test:quick-log`, `npm run test:sign-in`, `npm run test:sync`, `npm run test:novelty`, `npm run test:days`, `npm run test:flags`, `npm run test:month-sheet`, `npm run test:budget`, `npm run test:review`, `npm run test:prompts`, `npm run test:breaks`, `npm run test:around`, `npm run test:extras`. The DOM tests cover local persistence, remounting, creation, making/breaking outcomes and printable privacy. Physical mobile and print-layout checks remain necessary.
 
 ### Visual program format
 
-The Program view follows the weekly day-card format of Dojo: start date, 7/14/21/28-day planning windows, optional weekday scheduling, progress strip and weekly completion counts. Select an eligible card to open its check-in. Future dates cannot be marked via the program. Changing the window never deletes dated records. Rest/away days are not successful actions; partial, missed and lapse outcomes are not counted as completed actions.
+The plan of a habit follows the weekly day-card format of Dojo: start date, 7/14/21/28-day planning windows, optional weekday scheduling, progress strip and weekly completion counts. Select an eligible card to open its check-in. Future dates cannot be marked via the program. Changing the window never deletes dated records. Rest/away days are not successful actions; partial, missed and lapse outcomes are not counted as completed actions.
 
 `src/components/HabitPlan.tsx` is the reusable Astrocyte-owned format. It receives a plan, title, action, dated outcomes and an optional selection callback; it owns no storage or app-specific data. `planDays` expands calendar days using local noon to avoid daylight-saving midnight shifts. A future Dojo integration can adapt its plan data to these props; no Dojo changes or live integration are included here.
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { addEvent, editEvent, eventText, eventTime, isUnnamed, markOf, newEvent, removeEvent, type Habit, type HabitStore, type Mark } from '../lib/habits';
-import { tickAction, toggleTick } from '../lib/ideas';
+import { addEvent, editEvent, eventText, eventTime, markOf, newEvent, removeEvent, type Habit, type HabitStore, type Mark } from '../lib/habits';
+import { inUse, tapHabit } from '../lib/ideas';
 import { useDay } from '../lib/useLists';
 import { H2, List, card, field, plain, second } from './kit';
 
@@ -13,20 +13,7 @@ function Row({ h, day, store }: { h: Habit; day: string; store: HabitStore }) {
   const events = h.entries[day]?.events ?? [], last = events[events.length - 1];
   const change = (f: (x: Habit) => Habit) => store.setData((d) => ({ ...d, habits: d.habits.map((x) => (x.id === h.id ? f(x) : x)) }));
   const log = (outcome?: 'held' | 'gave') => change((x) => addEvent(x, day, newEvent(h, new Date(), outcome)));
-  const tap = () => {
-    const act = tickAction(h, day);
-    if (act === 'tick') {
-      if (!breaking) return log();
-      // Held off: an open craving gets that answer. Without one the day is ticked, and no craving is made up.
-      return change((x) => (last && !last.outcome ? editEvent(x, day, last.id, { outcome: 'held' }) : toggleTick(x, day)));
-    }
-    if (act === 'untick') return change((x) => toggleTick(x, day));
-    // One plain tap from today can go again; a day with more in it opens instead.
-    if (mark === 'done' && events.length === 1 && !last.note) {
-      return change((x) => (breaking ? editEvent(x, day, last.id, { outcome: undefined }) : removeEvent(x, day, last.id)));
-    }
-    setOpen(true);
-  };
+  const tap = () => { const next = tapHabit(h, day, new Date()); if (next) change((x) => tapHabit(x, day, new Date()) ?? x); else setOpen(true); };
   const answer = (o: 'held' | 'gave') => (last ? change((x) => editEvent(x, day, last.id, { outcome: o })) : log(o));
   return (
     <li>
@@ -55,7 +42,7 @@ function Row({ h, day, store }: { h: Habit; day: string; store: HabitStore }) {
 }
 
 export function TodayHabits({ store, onOpen }: { store: HabitStore; onOpen: () => void }) {
-  const day = useDay(), habits = store.data.habits.filter((h) => !isUnnamed(h));
+  const day = useDay(), habits = inUse(store.data.habits);
   const done = habits.filter((h) => ['done', 'part'].includes(markOf(h, day))).length;
   return (
     <section aria-label="Habits">

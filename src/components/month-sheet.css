@@ -4,15 +4,14 @@
 .theme-garden{--ink:#173c36;--line:#8fb3a3;--accent:#2f6b57;--head:#dcece4;--head-ink:#173c36;--weekend:#f1f8f4;--round:30%;--title:inherit}
 .theme-sunrise{--ink:#4a2c0a;--line:#d3ae7c;--accent:#b36a12;--head:#fbe6c8;--head-ink:#4a2c0a;--weekend:#fef7ec;--round:50%;--title:Georgia,"Noto Serif",serif}
 .theme-sea{--ink:#0f2f4a;--line:#8aabc6;--accent:#1f5f91;--head:#1f5f91;--head-ink:#fff;--weekend:#eaf3fa;--round:30%;--title:Georgia,"Noto Serif",serif}
-.month-look{flex-wrap:wrap}.month-look button[aria-pressed=true]{background:#1c2c4c;border-color:#1c2c4c;color:white}.month-look button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.month-look{flex-wrap:wrap}.month-look button{display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .month-look i{width:16px;height:16px;border:2px solid var(--accent);background:var(--head);border-radius:var(--round)}
-.habit-print-toolbar .month-look{width:100%;display:flex;gap:6px;margin:0}.habit-print-toolbar button[aria-pressed=true]{background:#1c2c4c;color:white;border-color:#1c2c4c}
+.habit-print-toolbar .month-look{width:100%;display:flex;gap:6px;margin:0}
 .month-stack{width:calc(var(--wide)*3.78px);zoom:var(--fit);-webkit-print-color-adjust:exact;print-color-adjust:exact}.month-paper+.month-paper.habit-paper{border-top:1px dashed #8f96a2}
-.month-card fieldset{border:0;padding:0;margin:0 0 8px;min-width:0}.month-card legend{font-weight:700;padding:0}
-.month-card .habit-check{min-height:44px;margin:0}.month-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
-.month-card .month-privacy{color:#53698b;font-size:13px}.month-card .habit-row button{min-height:44px}
-.month-card .habit-row button[aria-pressed=true]{background:#1c2c4c;border-color:#1c2c4c;color:white}
-.month-card .habit-primary{min-height:48px;margin-top:12px}.month-card .habit-primary:disabled{opacity:.5}
+.month-card fieldset{border:0;padding:0;margin:0 0 8px;min-width:0}.month-card legend{padding:0}
+.month-card .habit-check{min-height:44px;margin:0}.month-card summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
+.month-card .month-privacy{color:var(--color-ink-2);font-size:13px}.month-card .habit-row button{min-height:44px}
+.month-card .habit-primary:disabled{opacity:.5}
 .month-scroll{max-width:calc(var(--wide,277)*3.78px);margin:auto;overflow-x:auto}
 .month-paper.habit-paper{box-sizing:border-box;width:100%;max-width:none;min-height:0;padding:0 0 12px;margin:0;background:white;color:var(--ink)}
 .month-paper.habit-paper h1{font-family:var(--title);color:var(--accent);font-size:24px;margin:0 0 10px;padding:12px 12px 0}
@@ -76,7 +75,8 @@
 .weekends-light .month-paper.habit-paper:not(.month-wall) td.weekend{background:#ececef}
 .month-look button[aria-pressed=true] i{box-shadow:0 0 0 2px white}
 .habit-card .habit-row+.habit-row{margin-top:10px}
-.month-look>span{align-self:center;font-weight:600;min-width:80px}
+.habit-row>span{flex:0 0 100%;margin-top:6px;font-size:14px;color:var(--color-ink-2)}
+.habit-print-toolbar .habit-row>span{flex:none;align-self:center;min-width:72px;margin:0;color:inherit}
 .month-custom label{display:flex;align-items:center;gap:8px;font-size:13px}.month-custom input{width:84px;min-height:44px;padding:0 10px;font-size:16px;color:#17171c;background:white;border:1px solid #8f96a2}.month-custom small{align-self:center}
 
 /* The one-habit sheet (.habit-paper-stack) uses the same themes and weekend choice. Columns 6 and 7 are Saturday and Sunday. */

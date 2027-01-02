@@ -1,5 +1,5 @@
 // The month calendars, on screen and on paper: general habit ideas, what is shown, and how the days divide. Pure.
-import { isUnnamed, markOf, type Habit } from './habits';
+import { addEvent, dayKey, editEvent, firstRecord, isUnnamed, markOf, newEvent, removeEvent, type Habit } from './habits';
 
 export interface Idea { id: string; text: string; /** One box per week instead of one per day. */ weekly?: boolean }
 /** Ids are saved, so keep them when the wording changes. */
@@ -70,17 +70,26 @@ export function readChoice(x: unknown): SheetChoice {
     theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: v.size === 'custom' ? 'custom' : SIZES.find((s) => s.id === v.size)?.id ?? 'a4',
     custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show' };
 }
-/** An idea becomes a habit the first time it is ticked in the app. A fixed id, so two devices make the same one. */
+/** A picked idea becomes a habit. A fixed id, so two devices make the same one. */
 export const ideaHabitId = (id: string) => `idea-${id}`;
-const isIdeaHabit = (h: Habit) => IDEAS.some((i) => ideaHabitId(i.id) === h.id);
 export const ideaHabit = (i: Idea): Habit => ({ id: ideaHabitId(i.id), name: i.text, alias: i.text, kind: 'making', office: false, issue: '', trigger: '', action: '', suggestion: '', entries: {} });
-/** The user's own habits, without ideas that were ticked. */
-export const named = (habits: Habit[]) => habits.filter((h) => !isUnnamed(h) && !isIdeaHabit(h));
-/** Everything the on-screen calendar shows: own habits, chosen ideas, and ideas that already have a record. */
-export const calendarHabits = (habits: Habit[], c: SheetChoice): Habit[] => [
-  ...named(habits),
-  ...IDEAS.flatMap((i) => habits.find((h) => h.id === ideaHabitId(i.id)) ?? (c.ideas.includes(i.id) ? ideaHabit(i) : [])),
-];
+export const isWeekly = (h: Habit) => IDEAS.some((i) => i.weekly && ideaHabitId(i.id) === h.id);
+/** Every habit with a name or a record. */
+export const inUse = (habits: Habit[]) => habits.filter((h) => !isUnnamed(h));
+
+/** One square of the month. A habit counts from its first record, and today from the start; rest days, planned days off and weekly habits are not waited for. */
+export function dayState(habits: Habit[], day: string, now: string): 'all' | 'some' | 'none' {
+  const weekend = new Date(`${day}T12:00:00`).getDay() % 6 === 0;
+  let done = 0, open = 0;
+  for (const h of inUse(habits)) {
+    const m = markOf(h, day);
+    if (m === 'done' || m === 'part') { done++; continue; }
+    const first = firstRecord(h);
+    if (isWeekly(h) || m === 'neutral' || (m === 'none' && weekend && h.plan?.weekdaysOnly) || (day !== now && !(first && first <= day))) continue;
+    open++;
+  }
+  return !done ? 'none' : open ? 'some' : 'all';
+}
 
 const tickStatus = (h: Habit) => (h.kind === 'breaking' ? 'Resisted' : h.office ? 'Screen off confirmed' : 'Full');
 /** What a tap on a day may do. 'open' = something else is recorded there, so a tap must not replace it. */
@@ -98,6 +107,19 @@ export function toggleTick(h: Habit, day: string): Habit {
   if (!next.status && !next.early && !next.note && !next.events?.length) delete entries[day];
   return { ...h, entries };
 }
+/** A tap on a habit's round tick. Ticks for today keep the time. null = the day holds more than a plain tick, so it has to be opened. */
+export function tapHabit(h: Habit, day: string, now: Date): Habit | null {
+  const act = tickAction(h, day), events = h.entries[day]?.events ?? [], last = events[events.length - 1], breaking = h.kind === 'breaking';
+  if (act === 'tick') {
+    if (!breaking) return day === dayKey(now) ? addEvent(h, day, newEvent(h, now)) : toggleTick(h, day);
+    // Held off: an open craving gets that answer. Without one the day is ticked, and no craving is made up.
+    return last && !last.outcome ? editEvent(h, day, last.id, { outcome: 'held' }) : toggleTick(h, day);
+  }
+  if (act === 'untick') return toggleTick(h, day);
+  // One plain tap can go again.
+  if (markOf(h, day) === 'done' && events.length === 1 && !last.note) return breaking ? editEvent(h, day, last.id, { outcome: undefined }) : removeEvent(h, day, last.id);
+  return null;
+}
 /** Monday-first cells: a day number, or null for the blanks around the month. */
 export function monthCells(month: string): (number | null)[] {
   const [y, m] = month.split('-').map(Number);
@@ -105,12 +127,15 @@ export function monthCells(month: string): (number | null)[] {
   return Array.from({ length: Math.ceil((before + n) / 7) * 7 }, (_, i) => (i < before || i >= before + n ? null : i - before + 1));
 }
 
+/** Ideas that are not habits yet. */
+export const ideasLeft = (habits: Habit[]) => IDEAS.filter((i) => !habits.some((h) => h.id === ideaHabitId(i.id)));
+
 export interface SheetRow { key: string; text: string; weekly: boolean; breaking: boolean }
-/** Own habits first, then the ideas in their listed order. Own names are printed only when asked for. */
+/** Habits first, then the chosen ideas that are not habits yet. Own names are printed only when asked for. */
 export function sheetRows(habits: Habit[], c: SheetChoice, realNames: boolean): SheetRow[] {
   return [
-    ...named(habits).filter((h) => !c.off.includes(h.id)).map((h) => ({ key: h.id, text: (realNames ? h.name : h.alias).trim() || 'Routine', weekly: false, breaking: h.kind === 'breaking' })),
-    ...IDEAS.filter((i) => c.ideas.includes(i.id)).map((i) => ({ key: i.id, text: i.text, weekly: !!i.weekly, breaking: false })),
+    ...inUse(habits).filter((h) => !c.off.includes(h.id)).map((h) => ({ key: h.id, text: (realNames ? h.name : h.alias).trim() || 'Routine', weekly: isWeekly(h), breaking: h.kind === 'breaking' })),
+    ...ideasLeft(habits).filter((i) => c.ideas.includes(i.id)).map((i) => ({ key: i.id, text: i.text, weekly: !!i.weekly, breaking: false })),
   ];
 }
 
