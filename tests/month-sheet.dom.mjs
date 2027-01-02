@@ -19,7 +19,7 @@ for (let y = 2026; y < 2029; y++) for (let m = 1; m <= 12; m++) {
 assert.equal(M.sheetDays('2027-01')[0].letter, 'F');
 assert.equal(M.sheetStart('2026-12-26'), '2027-01'); assert.equal(M.sheetStart('2026-12-10'), '2026-12'); assert.equal(M.sheetStart('2027-02-28'), '2027-03');
 assert.equal(new Set(M.IDEAS.map((i) => i.id)).size, M.IDEAS.length);
-assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4', custom: [297, 210], weekends: 'show', group: null, marks: false, tall: false });
+assert.deepEqual(M.readChoice('broken'), { ideas: [], off: [], notes: true, layout: 'rows', theme: 'plain', size: 'a4', custom: [297, 210], weekends: 'show', group: null, marks: false, tall: false, pick: null, sets: [] });
 console.log('PASS: days, weekly boxes and month choice for three years.');
 
 const h = (id, name, alias, kind = 'making') => ({ id, name, alias, kind, issue: '', trigger: '', action: '', suggestion: '', office: false, entries: {} });
@@ -33,7 +33,7 @@ const button = (t) => [...document.querySelectorAll('button')].find((b) => b.tex
 let root = await mount(); await toPrint();
 assert.ok(!card().textContent.includes('New habit to build'), 'unnamed habits are not offered');
 await act(() => box('Drink water').click()); await act(() => box('One night fully offline').click());
-await act(() => (assert.ok(button('Print or save as PDF · 4 habits')), button('Full-size preview')).click());
+await act(() => (assert.ok(button('Make sheet · 4 rows')), button('Full-size preview')).click());
 const paper = () => document.querySelector('.month-overlay .month-paper'), rows = () => [...paper().querySelectorAll('tbody tr')];
 assert.deepEqual(rows().map((r) => r.querySelector('th').firstChild.textContent), ['Routine A', 'Routine B', 'Drink water before coffee', 'One night fully offline']);
 assert.ok(!paper().textContent.includes('Secret name'), 'aliases unless real names are asked for');
@@ -45,7 +45,7 @@ await act(() => button('Close preview').click());
 assert.equal(localStorage.getItem(M.KEY), before, 'ideas do not become habits and nothing is logged');
 await act(() => root.unmount()); root = await mount(); await toPrint();
 assert.ok(box('Drink water').checked, 'choices are kept'); await act(() => box('Secret name').click()); await act(() => box('Add the 7 mindset notes').click()); await act(() => box('Print the real names').click());
-await act(() => (assert.ok(button('Print or save as PDF · 3 habits')), button('Full-size preview')).click());
+await act(() => (assert.ok(button('Make sheet · 3 rows')), button('Full-size preview')).click());
 assert.equal(rows()[0].querySelector('th').firstChild.textContent, 'Sweets'); assert.equal(paper().querySelector('.month-notes'), null);
 console.log('PASS: chosen habits and ideas on one page, private by default, empty boxes, choices kept.');
 
@@ -100,7 +100,7 @@ const water = () => stored().find((x) => x.id === 'idea-water');
 assert.equal(Object.values(water().entries)[0].status, 'Full'); assert.equal(tick('Drink water').getAttribute('aria-pressed'), 'true'); assert.match(todayCell().getAttribute('aria-label'), /1 of 3 done/); assert.equal(todayCell().firstChild.dataset.state, 'some');
 await act(() => tick('Secret name').click()); await act(() => tick('Sweets').click()); assert.equal(todayCell().firstChild.dataset.state, 'all');
 await act(() => tick('Drink water').click()); assert.deepEqual(water().entries, {});
-await toPrint(); assert.equal([...card().querySelectorAll('fieldset.ps-habits label')].filter((l) => l.textContent === 'Drink water before coffee').length, 1); assert.equal([...card().querySelectorAll('label')].filter((l) => l.textContent.startsWith('Drink water')).length, 1, 'an idea that is a habit is listed once');
+await toPrint(); assert.equal([...card().querySelectorAll('.ps-habits label')].filter((l) => l.textContent === 'Drink water before coffee').length, 1); assert.equal([...card().querySelectorAll('label')].filter((l) => l.textContent.startsWith('Drink water')).length, 1, 'an idea that is a habit is listed once');
 assert.equal(new Set(M.sheetRows(stored(), M.readChoice({ ideas: ['water'] }), true).map((r) => r.key)).size, 3);
 console.log('PASS: weekends, themes, preset and custom paper sizes, wall calendar page, ideas picked as habits, ticks from the month, other records kept.');
 

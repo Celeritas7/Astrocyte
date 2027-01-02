@@ -64,7 +64,16 @@ export function paperOf(c: SheetChoice): Paper {
 
 export const SHEET_KEY = 'astrocyte.sheet.v1';
 export interface SheetChoice { /** Idea ids on the page. */ ideas: string[]; /** Own habits left off it. */ off: string[]; notes: boolean; layout: 'rows' | 'calendar'; theme: Theme; size: Size; /** mm */ custom: [number, number]; weekends: Weekends;
-  /** Only this group's habits (null = all). With a group chosen, no ideas and no other habit is printed. */ group: Filter; /** Print what is recorded instead of empty boxes. */ marks: boolean; /** A4 standing up (portrait). */ tall: boolean }
+  /** Only this group's habits (null = all). With a group chosen, no ideas and no other habit is printed. */ group: Filter; /** Print what is recorded instead of empty boxes. */ marks: boolean; /** A4 standing up (portrait). */ tall: boolean;
+  /** The habits ticked for the sheet, from any folder. null = the older group choice above. */ pick: string[] | null;
+  /** Saved sheets: next month is one tap. */ sets: SheetSet[] }
+export interface SheetSet { name: string; pick: string[]; layout: 'rows' | 'calendar'; tall: boolean; range: 'week' | 'month' | 'days21' }
+const readSet = (x: unknown): SheetSet | null => {
+  const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetSet>;
+  if (typeof v.name !== 'string' || !v.name.trim() || v.name.length > 60 || !Array.isArray(v.pick)) return null;
+  return { name: v.name.trim(), pick: v.pick.filter((s): s is string => typeof s === 'string').slice(0, 200), layout: v.layout === 'rows' ? 'rows' : 'calendar', tall: v.tall !== false,
+    range: v.range === 'week' || v.range === 'days21' ? v.range : 'month' };
+};
 export function readChoice(x: unknown): SheetChoice {
   const v = (x && typeof x === 'object' ? x : {}) as Partial<SheetChoice>;
   const list = (l: unknown) => (Array.isArray(l) ? l.filter((s): s is string => typeof s === 'string') : []);
@@ -72,7 +81,8 @@ export function readChoice(x: unknown): SheetChoice {
   const custom: [number, number] = Array.isArray(v.custom) && v.custom.length === 2 && v.custom.every(side) ? v.custom : [297, 210];
   return { ideas: list(v.ideas), off: list(v.off), notes: v.notes !== false, layout: v.layout === 'calendar' ? 'calendar' : 'rows',
     theme: THEMES.find(([t]) => t === v.theme)?.[0] ?? 'plain', size: v.size === 'custom' ? 'custom' : SIZES.find((s) => s.id === v.size)?.id ?? 'a4',
-    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show', group: readFilter(v.group), marks: v.marks === true, tall: v.tall === true };
+    custom, weekends: WEEKENDS.find(([k]) => k === v.weekends)?.[0] ?? 'show', group: readFilter(v.group), marks: v.marks === true, tall: v.tall === true,
+    pick: Array.isArray(v.pick) ? list(v.pick) : null, sets: Array.isArray(v.sets) ? v.sets.map(readSet).filter((x): x is SheetSet => !!x).slice(0, 20) : [] };
 }
 /** A picked idea becomes a habit. A fixed id, so two devices make the same one. */
 export const ideaHabitId = (id: string) => `idea-${id}`;
@@ -137,6 +147,15 @@ export const ideasLeft = (habits: Habit[]) => IDEAS.filter((i) => !habits.some((
 export interface SheetRow { key: string; text: string; weekly: boolean; breaking: boolean; /** The habit itself, for its marks. Ideas have none. */ habit?: Habit }
 /** Habits first, then the chosen ideas that are not habits yet. Own names are printed only when asked for. A chosen group prints its own habits and nothing else. */
 export function sheetRows(habits: Habit[], c: SheetChoice, realNames: boolean): SheetRow[] {
+  if (Array.isArray(c.pick)) {
+    // Picked habits, one folder after another, so a parent folder's sheet reads in order.
+    const key = (h: Habit) => (h.group?.length ? h.group.join('\u0000') : '\uffff');
+    const picked = inUse(habits).filter((h) => c.pick!.includes(h.id)).map((h, i) => ({ h, i })).sort((a, b) => key(a.h).localeCompare(key(b.h)) || a.i - b.i).map((x) => x.h);
+    return [
+      ...picked.map((h) => ({ key: h.id, text: (realNames ? h.name : h.alias).trim() || 'Routine', weekly: isWeekly(h), breaking: h.kind === 'breaking', habit: h })),
+      ...ideasLeft(habits).filter((i) => c.ideas.includes(i.id)).map((i) => ({ key: i.id, text: i.text, weekly: !!i.weekly, breaking: false })),
+    ];
+  }
   const group = c.group ?? null;
   return [
     ...inUse(habits).filter((h) => inFilter(h, group) && !c.off.includes(h.id)).map((h) => ({ key: h.id, text: (realNames ? h.name : h.alias).trim() || 'Routine', weekly: isWeekly(h), breaking: h.kind === 'breaking', habit: h })),
